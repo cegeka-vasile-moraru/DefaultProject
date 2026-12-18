@@ -1,0 +1,33 @@
+<Solution>
+  <Folder Name="/0. Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path=".github/workflows/ci.yml" />
+    <File Path="AGENTS.md" />
+    <File Path="CONTEXT.md" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="docker-compose.yml" />
+    <File Path="global.json" />
+    <File Path="api/Dockerfile" />
+    <File Path="ui/Dockerfile" />
+  </Folder>
+  <Folder Name="/1. BuildingBlocks/">
+    <Project Path="aspire/ServiceDefaults/DefaultProject.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/2. Modules/">
+    <Project Path="api/src/Modules/Users/DefaultProject.Modules.Users.csproj" />
+    <Project Path="api/src/Modules/Booking/DefaultProject.Modules.Booking.csproj" />
+    <Project Path="api/src/Modules/Admin/DefaultProject.Modules.Admin.csproj" />
+  </Folder>
+  <Folder Name="/3. Hosts/">
+    <Project Path="aspire/AppHost/DefaultProject.AppHost.csproj" />
+    <Project Path="api/src/Api/DefaultProject.Api.csproj" />
+    <Project Path="ui/bff/DefaultProject.Bff.csproj" />
+  </Folder>
+  <Folder Name="/4. Tests/">
+    <Project Path="api/tests/Api.Tests/DefaultProject.Api.Tests.csproj" />
+  </Folder>
+</Solution>

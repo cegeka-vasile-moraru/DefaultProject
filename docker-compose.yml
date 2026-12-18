@@ -1,0 +1,35 @@
+# Debug only: runs the production-shaped containers locally.
+# Everyday local development uses the Aspire AppHost (aspire/AppHost), not this file.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app-local-only
+      POSTGRES_DB: appdb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d appdb"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      ConnectionStrings__appdb: Host=postgres;Database=appdb;Username=app;Password=app-local-only
+      Database__MigrateOnStartup: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  bff:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    environment:
+      services__api__http__0: http://api:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - api
