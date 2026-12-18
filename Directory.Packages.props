@@ -29,6 +29,9 @@
     <PackageVersion Include="WolverineFx.Postgresql" Version="7.2.0" />
     <PackageVersion Include="WolverineFx.RuntimeCompilation" Version="7.2.0" />
   </ItemGroup>
+  <ItemGroup Label="Modules">
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
+  </ItemGroup>
   <ItemGroup Label="BFF">
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
   </ItemGroup>

@@ -831,15 +831,6 @@
           "Microsoft.Extensions.Options": "10.0.16"
         }
       },
-      "Microsoft.Extensions.Logging.Abstractions": {
-        "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "MTMO2V1eT9Dm5VIpJGLNwIjAjoBErUlfuB+DEaZ0tb8J+Nf/Xlj8he5AztK9p1iOJPIyuBeOrVy2u/CSdsfzPw==",
-        "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
-          "System.Diagnostics.DiagnosticSource": "11.0.0"
-        }
-      },
       "Microsoft.Extensions.Logging.Configuration": {
         "type": "Transitive",
         "resolved": "10.0.15",
@@ -1327,13 +1318,23 @@
         "resolved": "18.1.0",
         "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
       },
-      "csiusa.api": {
+      "Csiusa.Admin.Core": {
+        "type": "Project"
+      },
+      "Csiusa.Admin.Infra": {
         "type": "Project",
         "dependencies": {
-          "Csiusa.Modules.Admin": "[1.0.0, )",
-          "Csiusa.Modules.Booking": "[1.0.0, )",
-          "Csiusa.Modules.Users": "[1.0.0, )",
+          "Csiusa.Admin.Core": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Api": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Admin.Infra": "[1.0.0, )",
+          "Csiusa.Booking.Infra": "[1.0.0, )",
           "Csiusa.ServiceDefaults": "[1.0.0, )",
+          "Csiusa.Users.Infra": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx": "[7.2.0, )",
@@ -1342,28 +1343,21 @@
           "WolverineFx.RuntimeCompilation": "[7.2.0, )"
         }
       },
-      "csiusa.modules.admin": {
+      "Csiusa.Booking.Core": {
         "type": "Project",
         "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "[11.0.0, )"
+        }
+      },
+      "Csiusa.Booking.Infra": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Booking.Core": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
       },
-      "csiusa.modules.booking": {
-        "type": "Project",
-        "dependencies": {
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
-          "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
-        }
-      },
-      "csiusa.modules.users": {
-        "type": "Project",
-        "dependencies": {
-          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
-          "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
-        }
-      },
-      "csiusa.servicedefaults": {
+      "Csiusa.ServiceDefaults": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[10.10.0, )",
@@ -1373,6 +1367,16 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.18.0, )"
+        }
+      },
+      "Csiusa.Users.Core": {
+        "type": "Project"
+      },
+      "Csiusa.Users.Infra": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Users.Core": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
         }
       },
       "Microsoft.AspNetCore.OpenApi": {
@@ -1437,6 +1441,16 @@
           "Microsoft.Extensions.Http.Diagnostics": "10.10.0",
           "Microsoft.Extensions.ObjectPool": "10.0.12",
           "Microsoft.Extensions.Resilience": "10.10.0"
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "MTMO2V1eT9Dm5VIpJGLNwIjAjoBErUlfuB+DEaZ0tb8J+Nf/Xlj8he5AztK9p1iOJPIyuBeOrVy2u/CSdsfzPw==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "System.Diagnostics.DiagnosticSource": "11.0.0"
         }
       },
       "Microsoft.Extensions.ServiceDiscovery": {

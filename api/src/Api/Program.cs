@@ -1,7 +1,7 @@
-using Csiusa.Modules.Admin;
-using Csiusa.Modules.Booking;
-using Csiusa.Modules.Booking.Infrastructure;
-using Csiusa.Modules.Users;
+using Csiusa.Admin.Infra;
+using Csiusa.Booking.Infra;
+using Csiusa.Booking.Infra.DAL;
+using Csiusa.Users.Infra;
 using JasperFx;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;

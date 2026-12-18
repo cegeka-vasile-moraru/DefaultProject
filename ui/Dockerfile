@@ -12,7 +12,7 @@ WORKDIR /src
 COPY global.json Directory.Packages.props Directory.Build.props .editorconfig ./
 COPY aspire/ServiceDefaults/ aspire/ServiceDefaults/
 COPY ui/bff/ ui/bff/
-RUN dotnet publish ui/bff/Csiusa.Bff.csproj -c Release -o /app
+RUN dotnet publish ui/bff/Bff.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

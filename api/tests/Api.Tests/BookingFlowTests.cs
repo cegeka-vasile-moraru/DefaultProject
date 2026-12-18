@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using Csiusa.Modules.Booking.Application;
-using Csiusa.Modules.Booking.Contracts;
+using Csiusa.Booking.Core.Domain.Events;
+using Csiusa.Booking.Infra.Contracts;
 using Wolverine.Tracking;
 
 namespace Csiusa.Api.Tests;
@@ -13,7 +13,7 @@ public sealed class BookingFlowTests(ApiFactory factory) : IClassFixture<ApiFact
     {
         var client = factory.CreateClient();
         var startsAt = DateTimeOffset.UtcNow.AddDays(1);
-        var command = new ConfirmBooking(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        var command = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddMinutes(30));
 
         HttpResponseMessage? response = null;
