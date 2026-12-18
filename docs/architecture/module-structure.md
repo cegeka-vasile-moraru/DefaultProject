@@ -11,7 +11,6 @@ Every module has exactly two projects:
 api/src/Modules/Booking/
 ├── Booking.Core/              Csiusa.Booking.Core: domain and use cases
 │   ├── Domain/                entities, value objects, repository interfaces
-│   │   └── Events/            domain events raised by this module's handlers
 │   └── Application/           commands and their Wolverine handlers (use cases)
 └── Booking.Infra/             Csiusa.Booking.Infra: everything technical
     ├── Api/                   minimal API endpoints
@@ -22,8 +21,8 @@ api/src/Modules/Booking/
 
 - **Core** holds the business logic and depends on nothing technical: no EF Core, no ASP.NET Core.
   It says what it needs from storage through interfaces (`IBookingRepository`) that `Infra/DAL`
-  implements. Handlers are plain static `Handle` methods; Wolverine still wraps them in the
-  Outbox transaction, because it sees the `DbContext` behind the repository.
+  implements. Handlers are plain static `Handle` methods; Wolverine still wraps each one in a
+  transaction and calls `SaveChanges`, because it sees the `DbContext` behind the repository.
 - **Infra** references Core and holds everything technical: endpoints (`Api/`), DTOs
   (`Contracts/`), database (`DAL/`), and the module file that registers it all. The API host
   references only the Infra projects and calls `Add<Module>Module` / `Map<Module>Module`.
@@ -33,15 +32,27 @@ api/src/Modules/Booking/
 - **Each module owns its data**: its own `DbContext`, its own Postgres schema (`booking`), its own
   migrations in `DAL/Migrations`. Modules never read each other's tables.
 
-### Events
+### Consistency: transactions inside, events between
 
-An event a Core handler returns lives in `Core/Domain/Events`: it is a **domain event**, handled
-inside the module. When another module first needs to react to it, publish an **integration event**
-from the module's Contracts as well, and let the other module handle that. Other modules depend on
-contracts, never on another module's domain.
+- **Inside a module, one use case is one transaction.** The handler makes every change the module
+  needs, calling domain code directly, and Wolverine commits it all with one `SaveChanges`. Even
+  when a use case touches several aggregates, they change together or not at all. Modules use no
+  domain events for their own internal reactions: those would run later, in a separate transaction,
+  and the module could be seen half-updated.
+- **Between modules, communication is eventually consistent, through integration events.** The
+  owning module publishes an event declared in its Contracts. The Wolverine Outbox stores it in the
+  same transaction as the module's own write, so the event goes out if and only if the write
+  commits. The other module handles it in its own transaction, later. This is what Wolverine's
+  durable queues are for (ADR-0003).
+- Other modules depend on contracts, never on another module's domain.
+
+This is a deliberate choice for a modular monolith (ADR-0004): a module is one database schema, so a
+transaction across its aggregates is cheap. It narrows the DDD research's "one aggregate per
+transaction" rule to the module boundary.
 
 Today no module talks to another, so there are no integration events and no cross-module project
-references.
+references. The first one is the trigger to split out the Contracts project (below), so the Core
+handler that publishes it can reference the event type.
 
 ### Names
 
@@ -69,7 +80,7 @@ not all modules at once:
 | `<Module>.Contracts` | DTOs, integration events, interfaces for synchronous module-to-module calls | `Infra/Contracts` | another module needs to call or listen to this one |
 | `<Module>.Api` | endpoints | `Infra/Api` | the endpoints grow beyond simple translation (filters, auth policies, versioning) |
 | `<Module>.Application` | commands, handlers, use-case orchestration | `Core/Application` | use cases outgrow a few handlers, or coordinate several aggregates |
-| `<Module>.Core` | domain only: entities, value objects, domain events, repository interfaces | stays | |
+| `<Module>.Core` | domain only: entities, value objects, repository interfaces | stays | |
 | `<Module>.Infra` | DAL and other technical adapters (email, files, external APIs) | stays | |
 
 Dependencies then point inward:

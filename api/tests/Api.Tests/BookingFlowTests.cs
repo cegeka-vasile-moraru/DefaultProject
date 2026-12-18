@@ -1,34 +1,26 @@
 using System.Net;
 using System.Net.Http.Json;
-using Csiusa.Booking.Core.Domain.Events;
 using Csiusa.Booking.Infra.Contracts;
-using Wolverine.Tracking;
 
 namespace Csiusa.Api.Tests;
 
 public sealed class BookingFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
-    public async Task Confirming_a_booking_stores_it_and_publishes_BookingConfirmed()
+    public async Task Confirming_a_booking_stores_it()
     {
         var client = factory.CreateClient();
         var startsAt = DateTimeOffset.UtcNow.AddDays(1);
-        var command = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddMinutes(30));
 
-        HttpResponseMessage? response = null;
-        var session = await factory.Services.TrackActivity()
-            .Timeout(TimeSpan.FromSeconds(30))
-            .ExecuteAndWaitAsync((Func<Wolverine.IMessageContext, Task>)(async _ =>
-                response = await client.PostAsJsonAsync("/bookings", command)));
+        var response = await client.PostAsJsonAsync("/bookings", request);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
-        Assert.Equal(HttpStatusCode.Created, response!.StatusCode);
-
-        var confirmed = session.Executed.SingleMessage<BookingConfirmed>();
-        Assert.Equal(command.BookingId, confirmed.BookingId);
-
-        var stored = await client.GetAsync($"/bookings/{command.BookingId}");
-        Assert.Equal(HttpStatusCode.OK, stored.StatusCode);
+        var stored = await client.GetFromJsonAsync<BookingResponse>($"/bookings/{request.BookingId}");
+        Assert.NotNull(stored);
+        Assert.Equal(request.CustomerId, stored.CustomerId);
+        Assert.Equal(request.SpecialistId, stored.SpecialistId);
     }
 
     [Theory]
