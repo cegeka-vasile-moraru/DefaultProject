@@ -4,11 +4,11 @@ var postgres = builder.AddPostgres("postgres")
     .WithDataVolume();
 var appdb = postgres.AddDatabase("appdb");
 
-var api = builder.AddDotnetProject("api", "../../api/src/Api/DefaultProject.Api.csproj")
+var api = builder.AddDotnetProject("api", "../../api/src/Api/Csiusa.Api.csproj")
     .WithReference(appdb)
     .WaitFor(appdb);
 
-var bff = builder.AddDotnetProject("bff", "../../ui/bff/DefaultProject.Bff.csproj")
+var bff = builder.AddDotnetProject("bff", "../../ui/bff/Csiusa.Bff.csproj")
     .WithReference(api)
     .WaitFor(api);
 

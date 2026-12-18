@@ -1090,13 +1090,13 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "defaultproject.api": {
+      "csiusa.api": {
         "type": "Project",
         "dependencies": {
-          "DefaultProject.Modules.Admin": "[1.0.0, )",
-          "DefaultProject.Modules.Booking": "[1.0.0, )",
-          "DefaultProject.Modules.Users": "[1.0.0, )",
-          "DefaultProject.ServiceDefaults": "[1.0.0, )",
+          "Csiusa.Modules.Admin": "[1.0.0, )",
+          "Csiusa.Modules.Booking": "[1.0.0, )",
+          "Csiusa.Modules.Users": "[1.0.0, )",
+          "Csiusa.ServiceDefaults": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx": "[7.2.0, )",
@@ -1105,28 +1105,28 @@
           "WolverineFx.RuntimeCompilation": "[7.2.0, )"
         }
       },
-      "defaultproject.modules.admin": {
+      "csiusa.modules.admin": {
         "type": "Project",
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
       },
-      "defaultproject.modules.booking": {
+      "csiusa.modules.booking": {
         "type": "Project",
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
       },
-      "defaultproject.modules.users": {
+      "csiusa.modules.users": {
         "type": "Project",
         "dependencies": {
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
       },
-      "defaultproject.servicedefaults": {
+      "csiusa.servicedefaults": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.Http.Resilience": "[10.10.0, )",

@@ -15,19 +15,19 @@
     <File Path="ui/Dockerfile" />
   </Folder>
   <Folder Name="/1. BuildingBlocks/">
-    <Project Path="aspire/ServiceDefaults/DefaultProject.ServiceDefaults.csproj" />
+    <Project Path="aspire/ServiceDefaults/Csiusa.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/2. Modules/">
-    <Project Path="api/src/Modules/Users/DefaultProject.Modules.Users.csproj" />
-    <Project Path="api/src/Modules/Booking/DefaultProject.Modules.Booking.csproj" />
-    <Project Path="api/src/Modules/Admin/DefaultProject.Modules.Admin.csproj" />
+    <Project Path="api/src/Modules/Users/Csiusa.Modules.Users.csproj" />
+    <Project Path="api/src/Modules/Booking/Csiusa.Modules.Booking.csproj" />
+    <Project Path="api/src/Modules/Admin/Csiusa.Modules.Admin.csproj" />
   </Folder>
   <Folder Name="/3. Hosts/">
-    <Project Path="aspire/AppHost/DefaultProject.AppHost.csproj" />
-    <Project Path="api/src/Api/DefaultProject.Api.csproj" />
-    <Project Path="ui/bff/DefaultProject.Bff.csproj" />
+    <Project Path="aspire/AppHost/Csiusa.AppHost.csproj" />
+    <Project Path="api/src/Api/Csiusa.Api.csproj" />
+    <Project Path="ui/bff/Csiusa.Bff.csproj" />
   </Folder>
   <Folder Name="/4. Tests/">
-    <Project Path="api/tests/Api.Tests/DefaultProject.Api.Tests.csproj" />
+    <Project Path="api/tests/Api.Tests/Csiusa.Api.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using DefaultProject.Modules.Booking.Application;
-using DefaultProject.Modules.Booking.Contracts;
+using Csiusa.Modules.Booking.Application;
+using Csiusa.Modules.Booking.Contracts;
 using Wolverine.Tracking;
 
-namespace DefaultProject.Api.Tests;
+namespace Csiusa.Api.Tests;
 
 public sealed class BookingFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {

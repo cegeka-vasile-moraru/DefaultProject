@@ -18,7 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Api\DefaultProject.Api.csproj" />
+    <ProjectReference Include="..\..\src\Api\Csiusa.Api.csproj" />
   </ItemGroup>
 
 </Project>

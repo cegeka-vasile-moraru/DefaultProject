@@ -12,7 +12,7 @@ WORKDIR /src
 COPY global.json Directory.Packages.props Directory.Build.props .editorconfig ./
 COPY aspire/ServiceDefaults/ aspire/ServiceDefaults/
 COPY ui/bff/ ui/bff/
-RUN dotnet publish ui/bff/DefaultProject.Bff.csproj -c Release -o /app
+RUN dotnet publish ui/bff/Csiusa.Bff.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
@@ -20,4 +20,4 @@ COPY --from=bff /app .
 COPY --from=web /web/dist/web/browser ./wwwroot
 USER $APP_UID
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "DefaultProject.Bff.dll"]
+ENTRYPOINT ["dotnet", "Csiusa.Bff.dll"]

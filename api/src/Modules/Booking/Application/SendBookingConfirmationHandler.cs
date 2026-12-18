@@ -1,7 +1,7 @@
-using DefaultProject.Modules.Booking.Contracts;
+using Csiusa.Modules.Booking.Contracts;
 using Microsoft.Extensions.Logging;
 
-namespace DefaultProject.Modules.Booking.Application;
+namespace Csiusa.Modules.Booking.Application;
 
 // Stand-in for a Notification: proves the cascaded event travels through a durable local
 // queue. Real delivery (email) and its owning module are not decided yet.

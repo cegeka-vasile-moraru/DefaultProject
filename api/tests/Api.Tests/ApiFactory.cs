@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Wolverine;
 
-namespace DefaultProject.Api.Tests;
+namespace Csiusa.Api.Tests;
 
 // One real Postgres per test run: the Outbox/Inbox guarantees only mean something against a real database.
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime

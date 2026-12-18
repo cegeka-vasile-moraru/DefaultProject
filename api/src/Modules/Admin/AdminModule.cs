@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Wolverine;
 
-namespace DefaultProject.Modules.Admin;
+namespace Csiusa.Modules.Admin;
 
 // Empty module shell: registration and routing seam only. Behaviour arrives with its first ticket.
 public static class AdminModule

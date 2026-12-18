@@ -1,3 +1,5 @@
+name: csiusa
+
 # Debug only: runs the production-shaped containers locally.
 # Everyday local development uses the Aspire AppHost (aspire/AppHost), not this file.
 services:

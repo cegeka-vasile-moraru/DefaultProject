@@ -1,7 +1,7 @@
-using DefaultProject.Modules.Admin;
-using DefaultProject.Modules.Booking;
-using DefaultProject.Modules.Booking.Infrastructure;
-using DefaultProject.Modules.Users;
+using Csiusa.Modules.Admin;
+using Csiusa.Modules.Booking;
+using Csiusa.Modules.Booking.Infrastructure;
+using Csiusa.Modules.Users;
 using JasperFx;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;

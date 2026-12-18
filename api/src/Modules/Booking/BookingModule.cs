@@ -1,5 +1,5 @@
-using DefaultProject.Modules.Booking.Application;
-using DefaultProject.Modules.Booking.Infrastructure;
+using Csiusa.Modules.Booking.Application;
+using Csiusa.Modules.Booking.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 
-namespace DefaultProject.Modules.Booking;
+namespace Csiusa.Modules.Booking;
 
 public static class BookingModule
 {

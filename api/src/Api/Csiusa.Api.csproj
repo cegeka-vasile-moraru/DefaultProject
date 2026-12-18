@@ -17,10 +17,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\aspire\ServiceDefaults\DefaultProject.ServiceDefaults.csproj" />
-    <ProjectReference Include="..\Modules\Users\DefaultProject.Modules.Users.csproj" />
-    <ProjectReference Include="..\Modules\Booking\DefaultProject.Modules.Booking.csproj" />
-    <ProjectReference Include="..\Modules\Admin\DefaultProject.Modules.Admin.csproj" />
+    <ProjectReference Include="..\..\..\aspire\ServiceDefaults\Csiusa.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\Modules\Users\Csiusa.Modules.Users.csproj" />
+    <ProjectReference Include="..\Modules\Booking\Csiusa.Modules.Booking.csproj" />
+    <ProjectReference Include="..\Modules\Admin\Csiusa.Modules.Admin.csproj" />
   </ItemGroup>
 
 </Project>

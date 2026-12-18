@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace DefaultProject.Modules.Booking.Infrastructure.Migrations
+namespace Csiusa.Modules.Booking.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class InitialBooking : Migration

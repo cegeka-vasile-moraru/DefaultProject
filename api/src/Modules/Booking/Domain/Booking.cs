@@ -1,4 +1,4 @@
-namespace DefaultProject.Modules.Booking.Domain;
+namespace Csiusa.Modules.Booking.Domain;
 
 // Placeholder shape: the real aggregate boundary is still open
 // ("Decide Booking aggregate boundaries"). Keep it thin until that lands.

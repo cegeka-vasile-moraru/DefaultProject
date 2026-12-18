@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace DefaultProject.Modules.Booking.Infrastructure;
+namespace Csiusa.Modules.Booking.Infrastructure;
 
 public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options) : DbContext(options)
 {

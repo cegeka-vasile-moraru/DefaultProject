@@ -1,7 +1,7 @@
-using DefaultProject.Modules.Booking.Contracts;
-using DefaultProject.Modules.Booking.Infrastructure;
+using Csiusa.Modules.Booking.Contracts;
+using Csiusa.Modules.Booking.Infrastructure;
 
-namespace DefaultProject.Modules.Booking.Application;
+namespace Csiusa.Modules.Booking.Application;
 
 public sealed record ConfirmBooking(
     Guid BookingId,

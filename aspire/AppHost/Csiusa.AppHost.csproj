@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\api\src\Api\DefaultProject.Api.csproj" />
+    <ProjectReference Include="..\..\api\src\Api\Csiusa.Api.csproj" />
   </ItemGroup>
 
 </Project>

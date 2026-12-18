@@ -1,4 +1,4 @@
-namespace DefaultProject.Modules.Booking.Contracts;
+namespace Csiusa.Modules.Booking.Contracts;
 
 // Public event: the only Booking type other modules may depend on.
 public sealed record BookingConfirmed(
