@@ -17,9 +17,10 @@ module: admin-only endpoints sit in the module that owns the data, behind an aut
 
 `api/tests/Architecture.Tests` checks the rules in this file, in
 [`domain-structure.md`](domain-structure.md), the catalog in
-[`integration-events.md`](integration-events.md) and the module arrows in
-[`context-map.md`](context-map.md), one test class per section. A change to a rule
-updates its test in the same commit. The system as a whole is drawn in [`c4.md`](c4.md).
+[`integration-events.md`](integration-events.md), the module arrows in
+[`context-map.md`](context-map.md) and the modules and events in the C4 diagrams of the
+[`README.md`](../../README.md) (`C4Tests`), one test class per section. A change to a rule
+updates its test in the same commit. The system as a whole is drawn in the README's C4 diagrams.
 
 ## Today: Core + Infra
 
