@@ -58,6 +58,11 @@ api/src/Modules/Booking/
   repository: Wolverine calls `SaveChanges` whenever the handler returns, error or not. The
   endpoint asks for the result with `bus.InvokeAsync<ErrorOr<Created>>(...)`, which makes Wolverine
   hand it back instead of publishing it, and the `null` event is never sent.
+- **Only `InvokeAsync<T>` with the exact result type receives the result.** Sent any other way
+  (`SendAsync`, `PublishAsync`, a durable queue, cascaded from another handler, or invoked with a
+  different `T`), the `ErrorOr` is published as an ordinary message nobody handles, and an expected
+  failure vanishes with no log, no retry and no dead letter. A command that runs asynchronously
+  throws on failure instead, like an integration event handler.
 - **Integration event handlers keep throwing.** Wolverine retries a handler that throws and then
   dead-letters the message; a returned error would end the message silently.
 - **Endpoints turn errors into HTTP** with `errors.ToProblem()` from `BuildingBlocks/Http`:
@@ -110,8 +115,28 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
   table. Outside effects such as email can repeat after a crash mid-send; design them to tolerate a
   duplicate.
 
-Today's flow: `ConfirmBookingHandler` (Booking) stores the Booking and returns `BookingConfirmed`;
-`SendBookingConfirmationEmailHandler` (Operations) sends the confirmation email.
+- **Every event has an entry in [`integration-events.md`](integration-events.md)**: its flow
+  (trigger → publishing handler → Outbox → each consuming handler) and each module's effect, in a
+  few lines. Adding an event, a publisher or a handler updates the entry in the same commit.
+
+### Returning a value and events together
+
+- **Every published event is named in the handler's signature**, as a tuple item:
+  `(ErrorOr<Created> Result, BookingConfirmed? Event)`. Wolverine hands the caller the item whose
+  type matches its `InvokeAsync<T>`, and writes every other non-null item to the Outbox in the
+  handler's transaction. The signature shows what a use case publishes, and a unit test checks the
+  returned tuple without a bus.
+- **To return real values**, replace `Created` with a result record defined in Core beside the
+  command, such as `ErrorOr<ConfirmBookingResult>`. The endpoint invokes
+  `InvokeAsync<ErrorOr<ConfirmBookingResult>>` and maps the result to a response DTO.
+- **A result type is never an integration event type.** The item matching `T` goes to the caller
+  only: `InvokeAsync<BookingConfirmed>` would swallow the event, and no other module would see it.
+- **`OutgoingMessages`** (a list of messages) takes the event's place only when the number or types
+  of events vary between runs.
+- **An injected `IMessageBus.PublishAsync` is the last resort.** It is still transactional, but the
+  effect no longer shows in the signature.
+- **Asking another module for data is a synchronous call, not an event**: an interface in the owning
+  module's Contracts (see "Later" below), never a query message in `IntegrationEvents`.
 
 ## Names
 
