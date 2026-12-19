@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The clock every module's use cases read: IDateTimeProvider, over .NET's TimeProvider. -->
+
+</Project>

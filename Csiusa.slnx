@@ -11,6 +11,7 @@
     <File Path="Directory.Packages.props" />
     <File Path="docker-compose.yml" />
     <File Path="global.json" />
+    <File Path="docs/architecture/domain-structure.md" />
     <File Path="docs/architecture/integration-events.md" />
     <File Path="docs/architecture/module-structure.md" />
     <File Path="api/Dockerfile" />
@@ -18,8 +19,10 @@
   </Folder>
   <Folder Name="/1. BuildingBlocks/">
     <Project Path="aspire/ServiceDefaults/ServiceDefaults.csproj" />
+    <Project Path="api/src/BuildingBlocks/DomainModel/DomainModel.csproj" />
     <Project Path="api/src/BuildingBlocks/IntegrationEvents/IntegrationEvents.csproj" />
     <Project Path="api/src/BuildingBlocks/Http/Http.csproj" />
+    <Project Path="api/src/BuildingBlocks/Time/Time.csproj" />
   </Folder>
   <Folder Name="/2. Modules/" />
   <Folder Name="/2. Modules/Identity/">

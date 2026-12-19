@@ -1,26 +1,34 @@
+using Csiusa.Booking.Core.Domain.Bookings.Rules;
+using Csiusa.DomainModel;
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Domain;
+namespace Csiusa.Booking.Core.Domain.Bookings;
 
 // Placeholder shape: the real aggregate boundary is still open
 // ("Decide Booking aggregate boundaries"). Keep it thin until that lands.
-public sealed class Booking
+public sealed class Booking : AggregateRoot
 {
     private Booking() { }
 
-    public Guid Id { get; private set; }
     public Guid CustomerId { get; private set; }
     public Guid SpecialistId { get; private set; }
     public Guid ServiceId { get; private set; }
     public DateTimeOffset StartsAt { get; private set; }
     public DateTimeOffset EndsAt { get; private set; }
 
+    // Checks every rule first, then creates. `now` comes from the handler's IDateTimeProvider, so the domain
+    // never reads the clock itself.
     public static ErrorOr<Booking> Confirm(Guid id, Guid customerId, Guid specialistId, Guid serviceId,
-        DateTimeOffset startsAt, DateTimeOffset endsAt)
+        DateTimeOffset startsAt, DateTimeOffset endsAt, DateTimeOffset now)
     {
-        if (endsAt <= startsAt)
+        var rules = BusinessRule.Check(
+            new BookingMustEndAfterItStartsRule(startsAt, endsAt),
+            new BookingCannotLastLongerThanEightHoursRule(startsAt, endsAt),
+            new BookingCannotStartInThePastRule(startsAt, now));
+
+        if (rules.IsError)
         {
-            return BookingErrors.TimeSlotEndsBeforeStart;
+            return rules.Errors;
         }
 
         return new Booking

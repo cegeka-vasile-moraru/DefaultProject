@@ -1097,6 +1097,7 @@
           "Csiusa.Identity.Infra": "[1.0.0, )",
           "Csiusa.Operations.Infra": "[1.0.0, )",
           "Csiusa.ServiceDefaults": "[1.0.0, )",
+          "Csiusa.Time": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx": "[7.2.0, )",
@@ -1108,7 +1109,9 @@
       "Csiusa.Booking.Core": {
         "type": "Project",
         "dependencies": {
+          "Csiusa.DomainModel": "[1.0.0, )",
           "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "Csiusa.Time": "[1.0.0, )",
           "ErrorOr": "[2.1.1, )"
         }
       },
@@ -1119,6 +1122,12 @@
           "Csiusa.Http": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
+        }
+      },
+      "Csiusa.DomainModel": {
+        "type": "Project",
+        "dependencies": {
+          "ErrorOr": "[2.1.1, )"
         }
       },
       "Csiusa.Http": {
@@ -1168,6 +1177,9 @@
           "OpenTelemetry.Instrumentation.Http": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.18.0, )"
         }
+      },
+      "Csiusa.Time": {
+        "type": "Project"
       },
       "ErrorOr": {
         "type": "CentralTransitive",

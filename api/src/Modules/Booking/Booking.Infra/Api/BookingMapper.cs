@@ -15,5 +15,5 @@ internal static partial class BookingMapper
 
     // Every response field must be filled: a field the API promises but leaves empty is a bug.
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
-    public static partial BookingResponse ToResponse(this Core.Domain.Booking booking);
+    public static partial BookingResponse ToResponse(this Core.Domain.Bookings.Booking booking);
 }

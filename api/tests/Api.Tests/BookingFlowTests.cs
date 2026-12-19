@@ -53,6 +53,22 @@ public sealed class BookingFlowTests(ApiFactory factory) : IClassFixture<ApiFact
         Assert.Single(factory.Emails.Sent, e => e.Body.Contains(request.BookingId.ToString(), StringComparison.Ordinal));
     }
 
+    [Fact]
+    public async Task A_booking_breaking_several_rules_is_rejected_with_every_broken_rule()
+    {
+        var startsAt = DateTimeOffset.UtcNow.AddDays(-1);
+        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            startsAt, startsAt.AddHours(9));
+
+        var response = await factory.CreateClient().PostAsJsonAsync("/bookings", request);
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Booking.StartsInThePast", body, StringComparison.Ordinal);
+        Assert.Contains("Booking.TimeSlot.TooLong", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Booking.TimeSlot.EndsBeforeStart", body, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("/identity")]
     [InlineData("/operations")]

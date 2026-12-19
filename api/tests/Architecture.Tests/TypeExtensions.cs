@@ -18,6 +18,11 @@ public static class TypeExtensions
 
     public static bool IsErrorOr(this Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ErrorOr<>);
 
+    // Domain/ or a folder below it (Domain/Bookings/, Domain/Bookings/Rules/).
+    public static bool IsInDomain(this Type type, AppModule module) =>
+        type.Namespace == $"{module.CoreNamespace}.Domain"
+        || type.Namespace?.StartsWith($"{module.CoreNamespace}.Domain.", StringComparison.Ordinal) == true;
+
     public static bool IsFromAModuleCore(this Type type) =>
         type.Assembly.GetName().Name is { } name
         && name.StartsWith("Csiusa.", StringComparison.Ordinal)

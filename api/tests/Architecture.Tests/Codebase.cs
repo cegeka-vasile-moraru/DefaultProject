@@ -32,11 +32,17 @@ public static class Codebase
 
     public static Assembly Http => Load("Http");
 
+    public static Assembly DomainModel => Load("DomainModel");
+
+    public static Assembly Time => Load("Time");
+
     // The types of every module and building block.
     public static IEnumerable<Type> Types => Modules
         .SelectMany(module => module.Types)
         .Concat(TypesOf(IntegrationEvents))
-        .Concat(TypesOf(Http));
+        .Concat(TypesOf(Http))
+        .Concat(TypesOf(DomainModel))
+        .Concat(TypesOf(Time));
 
     public static AppModule Module(string name) => Modules.Single(module => module.Name == name);
 

@@ -7,7 +7,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/DomainModel/DomainModel.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/IntegrationEvents/IntegrationEvents.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Time/Time.csproj" />
   </ItemGroup>
 
 </Project>

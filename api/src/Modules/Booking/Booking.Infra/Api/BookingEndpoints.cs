@@ -1,4 +1,4 @@
-using Csiusa.Booking.Core.Domain;
+using Csiusa.Booking.Core.Domain.Bookings;
 using Csiusa.Booking.Infra.Contracts;
 using Csiusa.Http;
 using ErrorOr;

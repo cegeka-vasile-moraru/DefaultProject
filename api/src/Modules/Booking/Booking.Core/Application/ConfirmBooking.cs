@@ -1,5 +1,6 @@
-using Csiusa.Booking.Core.Domain;
+using Csiusa.Booking.Core.Domain.Bookings;
 using Csiusa.IntegrationEvents.Booking;
+using Csiusa.Time;
 using ErrorOr;
 
 namespace Csiusa.Booking.Core.Application;
@@ -22,10 +23,10 @@ public static class ConfirmBookingHandler
     // Wolverine hands it back instead of publishing it. On an expected failure nothing is added and the
     // event is null, which Wolverine does not cascade: SaveChanges still runs, but has nothing to write.
     public static (ErrorOr<Created> Result, BookingConfirmed? Event) Handle(ConfirmBooking command,
-        IBookingRepository bookings)
+        IBookingRepository bookings, IDateTimeProvider clock)
     {
-        var confirmed = Domain.Booking.Confirm(command.BookingId, command.CustomerId,
-            command.SpecialistId, command.ServiceId, command.StartsAt, command.EndsAt);
+        var confirmed = Domain.Bookings.Booking.Confirm(command.BookingId, command.CustomerId,
+            command.SpecialistId, command.ServiceId, command.StartsAt, command.EndsAt, new DateTimeOffset(clock.UtcNow));
 
         if (confirmed.IsError)
         {

@@ -9,9 +9,10 @@ namespace Csiusa.Architecture.Tests;
 // module-structure.md, "Expected failures and mapping (ADR-0005)".
 public sealed partial class ExpectedFailureTests
 {
-    // "Its errors are static fields of one <Aggregate>Errors class in Domain/ (BookingErrors.TimeSlotEndsBeforeStart)."
+    // "Its errors are static fields of one <Aggregate>Errors class beside the aggregate root in Domain/<Aggregates>/
+    // (BookingErrors.TimeSlotEndsBeforeStart)."
     [Fact]
-    public void Errors_are_static_readonly_fields_of_an_Aggregate_Errors_class_in_Domain()
+    public void Errors_are_static_readonly_fields_of_an_Aggregate_Errors_class_beside_its_root()
     {
         var misplaced = Codebase.Modules.SelectMany(module => module.Types
             .SelectMany(type => type.GetFields(
@@ -149,7 +150,7 @@ public sealed partial class ExpectedFailureTests
 
     private static bool IsErrorsClass(Type type, AppModule module) =>
         type.IsStaticClass()
-        && type.Namespace == $"{module.CoreNamespace}.Domain"
+        && type.IsInDomain(module)
         && type.Name.EndsWith("Errors", StringComparison.Ordinal)
         && module.Core.GetType($"{type.Namespace}.{AggregateOf(type)}") is not null;
 

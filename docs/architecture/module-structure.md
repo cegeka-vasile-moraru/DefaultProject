@@ -14,7 +14,8 @@ Health checks are not a module's job: `/health` and `/alive` come from ServiceDe
 module registers checks for what it owns in `Add<Module>Module`. "Admin" is an audience, not a
 module: admin-only endpoints sit in the module that owns the data, behind an authorization policy.
 
-`api/tests/Architecture.Tests` checks the rules in this file and the catalog in
+`api/tests/Architecture.Tests` checks the rules in this file, in
+[`domain-structure.md`](domain-structure.md) and the catalog in
 [`integration-events.md`](integration-events.md), one test class per section. A change to a rule
 updates its test in the same commit.
 
@@ -25,7 +26,8 @@ Every module has exactly two projects:
 ```
 api/src/Modules/Booking/
 ├── Booking.Core/              Csiusa.Booking.Core: domain and use cases
-│   ├── Domain/                entities, value objects, repository interfaces, errors (BookingErrors)
+│   ├── Domain/                one folder per aggregate (Bookings/): root, errors, repository interface,
+│   │                          Rules/; see domain-structure.md
 │   └── Application/           commands and their Wolverine handlers (use cases)
 └── Booking.Infra/             Csiusa.Booking.Infra: everything technical
     ├── Api/                   minimal API endpoints and their Mapperly mappers (BookingMapper)
@@ -54,8 +56,10 @@ api/src/Modules/Booking/
 
 - **Expected failures are values, not exceptions.** A domain method that can fail for a business
   reason returns `ErrorOr<T>` (`Booking.Confirm` returns `ErrorOr<Booking>`). Its errors are static
-  fields of one `<Aggregate>Errors` class in `Domain/` (`BookingErrors.TimeSlotEndsBeforeStart`), with
-  a stable code such as `Booking.TimeSlot.EndsBeforeStart`. ErrorOr is the one package Core may use
+  fields of one `<Aggregate>Errors` class beside the aggregate root in `Domain/<Aggregates>/`
+  (`BookingErrors.TimeSlotEndsBeforeStart`), with a stable code such as
+  `Booking.TimeSlot.EndsBeforeStart`. Each invariant is a named business rule that reports one of
+  those errors ([`domain-structure.md`](domain-structure.md)). ErrorOr is the one package Core may use
   besides Wolverine: it is a plain value type, not a technical dependency.
 - **A command handler an endpoint invokes** returns a tuple: the `ErrorOr` result first, then any
   integration event, `null` on failure. It checks for errors **before** adding anything to a
@@ -151,13 +155,15 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
 - **Domain words come from `CONTEXT.md`** (Booking, Specialist, TimeSlot).
 - **Project files are short** (`Booking.Core.csproj`); `Directory.Build.props` names every assembly
   and root namespace `Csiusa.<ProjectName>`, so folders and namespaces line up
-  (`Csiusa.Booking.Core.Domain`). Test projects keep a `.Tests` suffix (`Booking.Tests`).
+  (`Csiusa.Booking.Core.Domain.Bookings`). Test projects keep a `.Tests` suffix (`Booking.Tests`).
 
 ## Adding a module
 
 1. Create `api/src/Modules/<Module>/<Module>.Core` and `<Module>.Infra` with the folders above,
    Infra referencing Core. A Core that publishes or handles integration events references
-   `BuildingBlocks/IntegrationEvents`. A Core whose use cases can fail references `ErrorOr`; its
+   `BuildingBlocks/IntegrationEvents`. A Core with a domain model (aggregates, business rules) references
+   `BuildingBlocks/DomainModel`, and one that needs the current time references `BuildingBlocks/Time`.
+   A Core whose use cases can fail references `ErrorOr`; its
    Infra then references `BuildingBlocks/Http` for `ToProblem()`, and `Riok.Mapperly` (with
    `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map.
 2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters, and

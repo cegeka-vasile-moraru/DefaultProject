@@ -1,5 +1,5 @@
 using Csiusa.Booking.Core.Application;
-using Csiusa.Booking.Core.Domain;
+using Csiusa.Booking.Core.Domain.Bookings;
 using Csiusa.Booking.Infra.Api;
 using Csiusa.Booking.Infra.DAL;
 using Microsoft.AspNetCore.Routing;

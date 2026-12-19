@@ -3,7 +3,7 @@ using System.Reflection;
 namespace Csiusa.Architecture.Tests;
 
 // module-structure.md, "Today: Core + Infra": Core is the domain and the use cases.
-//   Domain/       entities, value objects, repository interfaces, errors
+//   Domain/       one folder per aggregate (domain-structure.md)
 //   Application/  commands and their Wolverine handlers
 public sealed class CoreTests
 {
@@ -15,7 +15,7 @@ public sealed class CoreTests
     {
         var core = Codebase.Module(module);
         var elsewhere = core.CoreTypes
-            .Where(type => type.Namespace != $"{core.CoreNamespace}.Domain"
+            .Where(type => !type.IsInDomain(core)
                 && type.Namespace != $"{core.CoreNamespace}.Application")
             .Select(type => type.FullName);
 
@@ -70,9 +70,9 @@ public sealed class CoreTests
         Assert.Empty(unimplemented);
     }
 
-    // Domain/ holds the repository interfaces; Infra's DAL/ implements them.
+    // Domain/<Aggregates>/ holds the aggregate's repository interface, beside its root; Infra's DAL/ implements it.
     [Fact]
-    public void Repository_interfaces_live_in_Domain_and_their_implementations_in_DAL()
+    public void Repository_interfaces_live_beside_their_aggregate_root_and_their_implementations_in_DAL()
     {
         var repositories = Codebase.Modules
             .SelectMany(module => module.CoreTypes
@@ -82,9 +82,10 @@ public sealed class CoreTests
             .ToList();
 
         var misplaced = repositories
-            .Where(found => found.type.Namespace != (found.type.IsInterface
-                ? $"{found.module.CoreNamespace}.Domain"
-                : $"{found.module.InfraNamespace}.DAL"))
+            .Where(found => found.type.IsInterface
+                ? found.module.Core.GetType($"{found.type.Namespace}.{found.type.Name[1..^"Repository".Length]}") is null
+                    || !found.type.IsInDomain(found.module)
+                : found.type.Namespace != $"{found.module.InfraNamespace}.DAL")
             .Select(found => found.type.FullName);
 
         Assert.NotEmpty(repositories);

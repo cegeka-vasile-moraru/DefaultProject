@@ -19,11 +19,14 @@ public sealed class DependencyTests
     public void Infra_references_its_own_Core(string module) =>
         Assert.Contains($"{module}.Core", Codebase.Project($"{module}.Infra").ProjectReferences);
 
-    // "A Core that publishes or handles integration events references BuildingBlocks/IntegrationEvents."
+    // "A Core that publishes or handles integration events references BuildingBlocks/IntegrationEvents"; a Core
+    // with a domain model references BuildingBlocks/DomainModel; one that needs the time, BuildingBlocks/Time.
+    private static readonly string[] CoreProjectReferences = ["DomainModel", "IntegrationEvents", "Time"];
+
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Core_references_no_project_but_IntegrationEvents(string module) =>
-        Assert.All(Codebase.Project($"{module}.Core").ProjectReferences, reference => Assert.Equal("IntegrationEvents", reference));
+    public void Core_references_no_project_but_DomainModel_IntegrationEvents_and_Time(string module) =>
+        Assert.All(Codebase.Project($"{module}.Core").ProjectReferences, reference => Assert.Contains(reference, CoreProjectReferences));
 
     [Theory]
     [MemberData(nameof(Modules))]
@@ -98,6 +101,28 @@ public sealed class DependencyTests
 
         Assert.Empty(project.ProjectReferences);
         Assert.Equal("WolverineFx", Assert.Single(project.Packages));
+        Assert.Empty(project.FrameworkReferences);
+    }
+
+    // domain-structure.md: Entity, AggregateRoot, ValueObject, IBusinessRule and BusinessRule.Check, on ErrorOr and nothing else.
+    [Fact]
+    public void DomainModel_references_nothing_but_ErrorOr()
+    {
+        var project = Codebase.Project("DomainModel");
+
+        Assert.Empty(project.ProjectReferences);
+        Assert.Equal("ErrorOr", Assert.Single(project.Packages));
+        Assert.Empty(project.FrameworkReferences);
+    }
+
+    // domain-structure.md, "Time": IDateTimeProvider over .NET's TimeProvider, with no package at all.
+    [Fact]
+    public void Time_references_nothing()
+    {
+        var project = Codebase.Project("Time");
+
+        Assert.Empty(project.ProjectReferences);
+        Assert.Empty(project.Packages);
         Assert.Empty(project.FrameworkReferences);
     }
 

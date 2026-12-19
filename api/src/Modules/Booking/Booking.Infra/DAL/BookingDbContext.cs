@@ -7,13 +7,13 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
 {
     public const string Schema = "booking";
 
-    public DbSet<Core.Domain.Booking> Bookings => Set<Core.Domain.Booking>();
+    public DbSet<Core.Domain.Bookings.Booking> Bookings => Set<Core.Domain.Bookings.Booking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
 
-        modelBuilder.Entity<Core.Domain.Booking>(b =>
+        modelBuilder.Entity<Core.Domain.Bookings.Booking>(b =>
         {
             b.ToTable("bookings");
             b.HasKey(x => x.Id);

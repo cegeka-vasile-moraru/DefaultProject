@@ -405,11 +405,20 @@
         "resolved": "7.2.0",
         "contentHash": "VTWqTfwp49nY1K0aqXwVXN/oook1HQUBcQ4T9+GTwOAx+1KOD3pVwzQuvJriQ3hYFyMNgZBaopwWg3tkaACrag=="
       },
+      "Csiusa.DomainModel": {
+        "type": "Project",
+        "dependencies": {
+          "ErrorOr": "[2.1.1, )"
+        }
+      },
       "Csiusa.IntegrationEvents": {
         "type": "Project",
         "dependencies": {
           "WolverineFx": "[7.2.0, )"
         }
+      },
+      "Csiusa.Time": {
+        "type": "Project"
       },
       "WolverineFx": {
         "type": "CentralTransitive",

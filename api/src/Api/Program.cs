@@ -2,6 +2,7 @@ using Csiusa.Booking.Infra;
 using Csiusa.Booking.Infra.DAL;
 using Csiusa.Identity.Infra;
 using Csiusa.Operations.Infra;
+using Csiusa.Time;
 using JasperFx;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
@@ -12,6 +13,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+
+// Handlers read the clock through IDateTimeProvider, never DateTime.UtcNow, so tests can fix the time.
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 
 var connectionString = builder.Configuration.GetConnectionString("appdb")
     ?? throw new InvalidOperationException("Connection string 'appdb' is missing.");

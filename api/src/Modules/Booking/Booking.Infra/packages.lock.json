@@ -302,7 +302,15 @@
       "Csiusa.Booking.Core": {
         "type": "Project",
         "dependencies": {
+          "Csiusa.DomainModel": "[1.0.0, )",
           "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "Csiusa.Time": "[1.0.0, )",
+          "ErrorOr": "[2.1.1, )"
+        }
+      },
+      "Csiusa.DomainModel": {
+        "type": "Project",
+        "dependencies": {
           "ErrorOr": "[2.1.1, )"
         }
       },
@@ -317,6 +325,9 @@
         "dependencies": {
           "WolverineFx": "[7.2.0, )"
         }
+      },
+      "Csiusa.Time": {
+        "type": "Project"
       },
       "ErrorOr": {
         "type": "CentralTransitive",
