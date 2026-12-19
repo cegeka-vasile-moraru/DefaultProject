@@ -1,12 +1,11 @@
 # Editor configuration, see https://editorconfig.org
-root = true
+# Not `root`: charset, final newline and trailing whitespace come from the repo-root .editorconfig,
+# and line endings are left to .gitattributes. Prettier reads these settings, so
+# `npm run format:check` is what enforces them.
 
 [*]
-charset = utf-8
 indent_style = space
 indent_size = 2
-insert_final_newline = true
-trim_trailing_whitespace = true
 
 [*.ts]
 quote_type = single

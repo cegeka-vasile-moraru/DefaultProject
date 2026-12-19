@@ -1,6 +1,9 @@
 {
   "printWidth": 100,
   "singleQuote": true,
+  "endOfLine": "auto",
+  "plugins": ["prettier-plugin-tailwindcss"],
+  "tailwindStylesheet": "./src/tailwind.css",
   "overrides": [
     {
       "files": "*.html",

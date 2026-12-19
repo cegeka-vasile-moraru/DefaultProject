@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { RuntimeConfigService } from './core/runtime-config';
 import { signal } from '@angular/core';
@@ -8,6 +9,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
+        provideRouter([]),
         {
           provide: RuntimeConfigService,
           useValue: { config: signal({ environment: 'Test', apiBasePath: '/api', features: {} }) },

@@ -1,0 +1,84 @@
+/*
+  Tailwind v4 is set up here in plain CSS (it isn't built to run through Sass);
+  styles.scss imports this file and owns the Angular Material theme.
+*/
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+/* Material injects its component styles unlayered, so utilities need !important to override them. */
+@import 'tailwindcss/utilities.css' layer(utilities) important;
+
+/*
+  Material's system tokens as Tailwind colours (bg-surface, text-on-surface, ...).
+  Both libraries read the same variables, so they switch between light and dark together.
+*/
+@theme inline {
+  --color-primary: var(--mat-sys-primary);
+  --color-on-primary: var(--mat-sys-on-primary);
+  --color-surface: var(--mat-sys-surface);
+  --color-on-surface: var(--mat-sys-on-surface);
+  --color-on-surface-variant: var(--mat-sys-on-surface-variant);
+  --color-surface-container: var(--mat-sys-surface-container);
+  --color-outline-variant: var(--mat-sys-outline-variant);
+  --color-error: var(--mat-sys-error);
+}
+
+@layer base {
+  body {
+    font: var(--mat-sys-body-large);
+  }
+
+  h1 {
+    font: var(--mat-sys-headline-large);
+  }
+
+  h2 {
+    font: var(--mat-sys-headline-medium);
+  }
+
+  h3 {
+    font: var(--mat-sys-headline-small);
+  }
+
+  h4 {
+    font: var(--mat-sys-title-large);
+  }
+
+  h5 {
+    font: var(--mat-sys-title-medium);
+  }
+
+  h6 {
+    font: var(--mat-sys-title-small);
+  }
+
+  p {
+    font: var(--mat-sys-body-large);
+  }
+
+  /* Undo Tailwind's preflight where it breaks Material form fields. */
+  .mat-mdc-form-field.mat-mdc-form-field.mat-mdc-form-field.mat-mdc-form-field.mat-mdc-form-field
+    .mdc-notched-outline__notch {
+    border-right-style: hidden;
+  }
+
+  [type='text'],
+  [type='email'],
+  [type='url'],
+  [type='password'],
+  [type='number'],
+  [type='date'],
+  [type='datetime-local'],
+  [type='month'],
+  [type='search'],
+  [type='tel'],
+  [type='time'],
+  [type='week'],
+  [multiple],
+  textarea,
+  select {
+    padding: 0;
+    border: none;
+  }
+}

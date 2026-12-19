@@ -1,1 +1,25 @@
-/* You can add global styles to this file, and also import other style files */
+// Angular Material theme. Tailwind lives in tailwind.css, which Sass passes through as a plain CSS import.
+@use '@angular/material' as mat;
+@import './tailwind.css';
+
+@layer base {
+  html {
+    color-scheme: light dark;
+    background: var(--mat-sys-surface);
+    color: var(--mat-sys-on-surface);
+
+    @include mat.theme(
+      (
+        color: mat.$azure-palette,
+        typography: Roboto,
+        density: 0,
+      )
+    );
+  }
+
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+}

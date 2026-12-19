@@ -1,0 +1,3 @@
+# Prettier already skips everything in .gitignore (node_modules, dist, .angular/cache).
+# npm owns the lockfile's layout.
+package-lock.json

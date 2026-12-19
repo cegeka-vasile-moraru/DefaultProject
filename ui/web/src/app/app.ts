@@ -1,13 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { RuntimeConfigService } from './core/runtime-config';
+import { PageLayout } from './shared/components/page-layout';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [PageLayout, RouterOutlet],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
 })
-export class App {
-  protected readonly config = inject(RuntimeConfigService).config;
-}
+export class App {}
