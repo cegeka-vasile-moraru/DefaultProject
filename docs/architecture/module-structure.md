@@ -241,6 +241,13 @@ api/tests/
   `DateTime.Today`. Unit tests use a `FakeTimeProvider` at a fixed `Now` (`BookingTestData`);
   `ApiFactory` replaces the host's `IDateTimeProvider` with one over its `Clock`, which a test may
   `Advance`. `TimeProvider` itself stays real, so Wolverine's retries and polling keep real time.
+- **Browser end-to-end tests live in `ui/tests/EndToEnd.Tests`**, outside these rules: Playwright's
+  Chromium drives the Angular app through the BFF (and the API, once a screen calls it). `WebStack` starts the whole stack once
+  per run from the real AppHost (`Aspire.Hosting.Testing`), with `Postgres:DataVolume=false` and a
+  free `Web:Port`, so a run never touches the dev database or a dev session's port. The stack runs
+  as in local development, real clock included, so these tests check what a user sees, not
+  time-dependent rules. `scripts/check.sh` skips them (by namespace);
+  `scripts/e2e.sh` and the CI `e2e` job run them.
 
 ## Later: Api, Application, Core, Infra, Contracts
 

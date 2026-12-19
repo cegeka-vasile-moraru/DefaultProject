@@ -51,5 +51,6 @@
     <Project Path="api/tests/Architecture.Tests/Architecture.Tests.csproj" />
     <Project Path="api/tests/Booking.Tests/Booking.Tests.csproj" />
     <Project Path="ui/tests/Bff.Tests/Bff.Tests.csproj" />
+    <Project Path="ui/tests/EndToEnd.Tests/EndToEnd.Tests.csproj" />
   </Folder>
 </Solution>

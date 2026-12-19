@@ -14,7 +14,9 @@ dotnet tool restore
 dotnet format Csiusa.slnx --verify-no-changes --no-restore
 dotnet build Csiusa.slnx --no-restore -c "$configuration"
 # Api.Tests start a Postgres container through Testcontainers, so Docker must be running.
-dotnet test Csiusa.slnx --no-build -c "$configuration"
+# The browser end-to-end tests need Node, Chromium and the Aspire CLI too: scripts/e2e.sh runs them.
+# Skipped by namespace, so a new test class there is skipped without remembering a trait.
+dotnet test Csiusa.slnx --no-build -c "$configuration" --filter "FullyQualifiedName!~Csiusa.EndToEnd.Tests"
 
 # Every module DbContext matches its last migration. Fix with: dotnet ef migrations add <Name> (see the module's DAL/).
 for migrations in api/src/Modules/*/*.Infra/DAL/Migrations; do

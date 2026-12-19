@@ -16,4 +16,4 @@ Changing code under `api/src/` or a doc in `docs/architecture/`: read `docs/arch
 
 ### Checks
 
-`scripts/check.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/smoke.sh` runs the stack in containers and books through it.
+`scripts/check.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/smoke.sh` runs the stack in containers and books through it. `scripts/e2e.sh` runs the browser end-to-end tests (`ui/tests/EndToEnd.Tests`): it starts the whole stack from the Aspire AppHost and drives the Angular app with Playwright's Chromium; `check.sh` skips them.

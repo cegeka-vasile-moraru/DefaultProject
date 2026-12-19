@@ -28,6 +28,28 @@ jobs:
       # The same script runs locally, so a local pass means a CI pass.
       - run: scripts/check.sh
 
+  e2e:
+    name: Browser end-to-end tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/web/package-lock.json
+      # Running an AppHost needs the Aspire CLI bundle: it holds DCP, the orchestrator that starts the resources.
+      - name: Install Aspire CLI
+        run: |
+          curl -sSL https://aspire.dev/install.sh | bash
+          echo "$HOME/.aspire/bin" >> "$GITHUB_PATH"
+      # The AppHost starts Postgres (the runner's Docker), the API, the BFF and the Angular dev server;
+      # Playwright's Chromium drives the app through them. The same script runs locally.
+      - run: scripts/e2e.sh
+
   web:
     name: Angular build & test
     runs-on: ubuntu-latest
