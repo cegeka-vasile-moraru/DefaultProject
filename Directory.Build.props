@@ -21,6 +21,8 @@
     <!-- Commit packages.lock.json. In CI (GitHub Actions sets CI=true) restore fails if a lock file is stale. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <!-- Keeps the lock files out of the IDE's project tree; NuGet finds them by path, not as project items. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);packages.lock.json</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
