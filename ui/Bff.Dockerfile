@@ -1,4 +1,4 @@
-# Build from the repo root: docker build -f ui/Dockerfile .
+# Build from the repo root: docker build -f ui/Bff.Dockerfile .
 # One image: the BFF, serving Angular's built bundle from wwwroot.
 FROM node:24-alpine AS web
 WORKDIR /web

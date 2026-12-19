@@ -17,7 +17,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: api/Dockerfile
+      dockerfile: api/Api.Dockerfile
     environment:
       ConnectionStrings__appdb: Host=postgres;Database=appdb;Username=app;Password=app-local-only
       Database__MigrateOnStartup: "true"
@@ -28,7 +28,7 @@ services:
   bff:
     build:
       context: .
-      dockerfile: ui/Dockerfile
+      dockerfile: ui/Bff.Dockerfile
     environment:
       services__api__http__0: http://api:8080
     ports:

@@ -1,4 +1,4 @@
-# Build from the repo root: docker build -f api/Dockerfile .
+# Build from the repo root: docker build -f api/Api.Dockerfile .
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 

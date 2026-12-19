@@ -14,8 +14,8 @@
     <File Path="global.json" />
     <File Path="README.md" />
     <File Path="scripts/dotnet-ci.sh" />
-    <File Path="api/Dockerfile" />
-    <File Path="ui/Dockerfile" />
+    <File Path="api/Api.Dockerfile" />
+    <File Path="ui/Bff.Dockerfile" />
   </Folder>
   <Folder Name="/1. BuildingBlocks/">
     <Project Path="aspire/ServiceDefaults/ServiceDefaults.csproj" />
