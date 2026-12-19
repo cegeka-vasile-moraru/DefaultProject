@@ -84,7 +84,10 @@ public static class Extensions
             return app;
         }
 
-        app.MapHealthChecks(HealthEndpointPath);
+        app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions
+        {
+            ResponseWriter = HealthReportWriter.WriteAsync
+        });
 
         app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
         {
