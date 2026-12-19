@@ -15,8 +15,8 @@ namespace Csiusa.Architecture.Tests;
 //      opts.Discovery.IncludeAssembly for the Core assembly once it has a handler, AddValidatorsFromAssemblyContaining
 //      once it has validators) and Map<Module>Module. Once it has endpoints, add Api/<Module>.http beside them, with a
 //      request for each.
-//   3. Reference the Infra project from api/src/Api, and give the module its method in api/src/Api/HostedModules.cs,
-//      listed in All: it calls both methods and, if the module has a DbContext, registers its migrations.
+//   3. Reference the Infra project from api/src/Api, call both methods in Program.cs, and register there the
+//      migrations of every DbContext the module owns (AddMigration<TContext>).
 //   4. Add both projects to Csiusa.slnx under 2. Modules/<Module>/.
 //   5. Once its Core has logic of its own, add api/tests/<Module>.Tests to Csiusa.slnx under 4. Tests.
 //   6. Add the module to the README's diagrams: the component diagram as "<Module> module", and the module diagram.
