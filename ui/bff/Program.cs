@@ -1,6 +1,9 @@
+using Csiusa.Bff;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddClientRateLimiting(builder.Configuration);
 
 // /api/* is forwarded to the domain API (prefix stripped). Auth0 sign-in will sit in front
 // of this proxy later; the Angular app never talks to the API directly.
@@ -9,6 +12,9 @@ builder.Services.AddReverseProxy()
     .AddServiceDiscoveryDestinationResolver();
 
 var app = builder.Build();
+
+// First, so every request counts: static files and the proxy both end the pipeline early.
+app.UseRateLimiter();
 
 app.MapDefaultEndpoints();
 
