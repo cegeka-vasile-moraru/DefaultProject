@@ -13,10 +13,10 @@ public sealed class ModuleEntryPointTests
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
     public static TheoryData<string> ModulesWithHandlers =>
-        new(Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.IsHandler())).Select(module => module.Name));
+        [.. Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.IsHandler())).Select(module => module.Name)];
 
     public static TheoryData<string> ModulesWithValidators =>
-        new(Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.ValidatorInterfaces().Any())).Select(module => module.Name));
+        [.. Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.ValidatorInterfaces().Any())).Select(module => module.Name)];
 
     [Theory]
     [MemberData(nameof(Modules))]

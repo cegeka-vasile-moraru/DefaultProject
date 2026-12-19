@@ -48,7 +48,8 @@ dotnet_style_null_propagation = true:error
 dotnet_style_prefer_is_null_check_over_reference_equality_method = true:error
 dotnet_style_object_initializer = true:error
 dotnet_style_collection_initializer = true:error
-dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
+# Collection expressions (`[]`, `[.. query]`) over `new()`, `.ToList()`, `.ToArray()` (IDE0028, IDE0300-IDE0306).
+dotnet_style_prefer_collection_expression = when_types_loosely_match:error
 dotnet_style_prefer_auto_properties = true:error
 dotnet_style_prefer_compound_assignment = true:error
 dotnet_style_explicit_tuple_names = true:error
@@ -79,6 +80,9 @@ csharp_style_pattern_matching_over_is_with_cast_check = true:error
 csharp_style_prefer_switch_expression = true:error
 csharp_style_prefer_not_pattern = true:suggestion
 csharp_style_prefer_extended_property_pattern = true:suggestion
+
+# Lambdas: `(ref _) => ...` rather than restating the parameter types the delegate already gives.
+dotnet_diagnostic.IDE0350.severity = error
 
 # Blocks
 csharp_prefer_braces = true:error

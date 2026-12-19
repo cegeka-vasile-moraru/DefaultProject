@@ -52,7 +52,7 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
         {
             ShouldListenTo = source => source.Name == "Npgsql",
             // PropagationData: listening must not make a span recorded that the pipeline would drop.
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.PropagationData,
+            Sample = (ref _) => ActivitySamplingResult.PropagationData,
             ActivityStopped = activity =>
             {
                 if (activity.ParentSpanId == default)

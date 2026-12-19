@@ -3,11 +3,10 @@ using System.Text.RegularExpressions;
 namespace Csiusa.Architecture.Tests;
 
 // module-structure.md, "Today: Core + Infra": Infra is everything technical.
-//   Api/          minimal API endpoints and their Mapperly mappers
+//   Api/          minimal API endpoints, their Mapperly mappers, and <Module>.http: a request for every endpoint
 //   Contracts/    DTOs: API requests and responses
 //   DAL/          DbContext, repository implementations, Migrations/
 //   <Adapter>/    other technical adapters, one folder each (Operations.Infra/Email/)
-//   <Module>.http a request for every endpoint
 //   <Module>Module.cs
 public sealed partial class InfraTests
 {
@@ -54,7 +53,7 @@ public sealed partial class InfraTests
         Assert.Empty(usingCore);
     }
 
-    // "<Module>.http, next to Api/: a request for every endpoint." Endpoints are read from the source: each
+    // "Api/<Module>.http, beside the endpoints: a request for every endpoint." Endpoints are read from the source: each
     // Map<Verb> route under the MapGroup before it, a {parameter} standing for any one path segment.
     [Fact]
     public void Every_endpoint_has_a_request_in_its_module_s_http_file()
@@ -99,7 +98,7 @@ public sealed partial class InfraTests
 
     private static IEnumerable<(string Verb, string Path)> Requests(string module)
     {
-        var file = Path.Combine(InfraFolder(module), $"{module}.http");
+        var file = Path.Combine(InfraFolder(module), "Api", $"{module}.http");
         return File.Exists(file)
             ? HttpRequestLine().Matches(File.ReadAllText(file))
                 .Select(request => (request.Groups["verb"].Value, Normalize(request.Groups["path"].Value)))

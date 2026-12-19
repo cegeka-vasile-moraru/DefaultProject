@@ -11,20 +11,18 @@ public static class Codebase
     public static string Src { get; } = Path.Combine(Root, "api", "src");
 
     // A module is a folder under api/src/Modules, so a new module is checked by every test here.
-    public static IReadOnlyList<AppModule> Modules { get; } = Directory
+    public static IReadOnlyList<AppModule> Modules { get; } = [.. Directory
         .GetDirectories(Path.Combine(Src, "Modules"))
         .Select(path => new AppModule(Path.GetFileName(path)))
-        .OrderBy(module => module.Name, StringComparer.Ordinal)
-        .ToList();
+        .OrderBy(module => module.Name, StringComparer.Ordinal)];
 
     // Every .csproj of the API and its tests.
-    public static IReadOnlyList<ProjectFile> Projects { get; } = Directory
+    public static IReadOnlyList<ProjectFile> Projects { get; } = [.. Directory
         .EnumerateFiles(Path.Combine(Root, "api"), "*.csproj", SearchOption.AllDirectories)
         .Where(path => !IsBuildOutput(path))
-        .Select(path => new ProjectFile(path))
-        .ToList();
+        .Select(path => new ProjectFile(path))];
 
-    public static TheoryData<string> ModuleNames => new(Modules.Select(module => module.Name));
+    public static TheoryData<string> ModuleNames => [.. Modules.Select(module => module.Name)];
 
     public static Assembly Host => Load("Api");
 
@@ -57,11 +55,10 @@ public static class Codebase
     // The types someone wrote: not nested ones, not the ones the compiler adds, and not the ones source
     // generators add in their own namespace (JasperFx.Generated in every assembly that references Wolverine).
     // NamingTests check from the source that everything written lives under Csiusa.
-    public static IReadOnlyList<Type> TypesOf(Assembly assembly) => assembly
+    public static IReadOnlyList<Type> TypesOf(Assembly assembly) => [.. assembly
         .GetTypes()
         .Where(type => !type.IsNested && !type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false))
-        .Where(type => type.Namespace?.StartsWith("Csiusa.", StringComparison.Ordinal) == true)
-        .ToList();
+        .Where(type => type.Namespace?.StartsWith("Csiusa.", StringComparison.Ordinal) == true)];
 
     public static IEnumerable<string> SourceFiles(string directory) => Directory
         .EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)

@@ -32,11 +32,11 @@ api/src/Modules/Booking/
 │   │                          Rules/; see domain-structure.md
 │   └── Application/           commands, their validators and their Wolverine handlers (use cases)
 └── Booking.Infra/             Csiusa.Booking.Infra: everything technical
-    ├── Api/                   minimal API endpoints and their Mapperly mappers (BookingMapper)
+    ├── Api/                   minimal API endpoints, their Mapperly mappers (BookingMapper), and
+    │                          Booking.http: a request for every endpoint, to run from Rider's HTTP Client
     ├── Contracts/             DTOs: API requests and responses
     ├── DAL/                   DbContext, repository implementations, Migrations/
     ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
-    ├── Booking.http           a request for every endpoint, to run from Rider's HTTP Client
     └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's entry points
 ```
 
@@ -51,7 +51,7 @@ api/src/Modules/Booking/
 - **Endpoints** translate between DTOs and Core: a request DTO becomes a command sent through
   Wolverine's `IMessageBus`; a domain object becomes a response DTO. Domain types never leave
   the module through the API. The translation is a Mapperly mapper next to the endpoints
-  (below). Every endpoint has a request in `<Module>.http`, next to `Api/`, against
+  (below). Every endpoint has a request in `Api/<Module>.http`, beside the endpoints, against
   `{{baseUrl}}`: adding or changing an endpoint updates it in the same commit.
 - **Each module owns its data**: its own `DbContext`, its own Postgres schema (`booking`), its own
   migrations in `DAL/Migrations`. Modules never read each other's tables.
@@ -231,7 +231,7 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
 2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext and its health check, repositories, adapters,
    `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler, and
    `AddValidatorsFromAssemblyContaining` once it has validators) and
-   `Map<Module>Module`. Once it has endpoints, add `<Module>.http` beside them, with a request for each.
+   `Map<Module>Module`. Once it has endpoints, add `Api/<Module>.http` beside them, with a request for each.
 3. Reference the Infra project from `api/src/Api`, and call both methods in `Program.cs`.
 4. Add both projects to `Csiusa.slnx` under **2. Modules/<Module>/**.
 5. Once its Core has logic of its own, add `api/tests/<Module>.Tests` (below, "Tests") to `Csiusa.slnx`

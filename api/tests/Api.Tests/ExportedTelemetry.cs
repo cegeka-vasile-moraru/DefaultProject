@@ -10,11 +10,11 @@ namespace Csiusa.Api.Tests;
 // meters, sampling and processors as in production. Never cleared, since the host's startup is exported once.
 public sealed class ExportedTelemetry
 {
-    public ExportedCollection<Activity> Spans { get; } = new();
+    public ExportedCollection<Activity> Spans { get; } = [];
 
-    public ExportedCollection<MetricSnapshot> Metrics { get; } = new();
+    public ExportedCollection<MetricSnapshot> Metrics { get; } = [];
 
-    public ExportedCollection<LogRecord> Logs { get; } = new();
+    public ExportedCollection<LogRecord> Logs { get; } = [];
 }
 
 // The in-memory exporters add from whichever thread ends a span or writes a log, so the collection is concurrent.
