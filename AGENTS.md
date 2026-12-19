@@ -16,4 +16,4 @@ Changing code under `api/src/` or a doc in `docs/architecture/`: read `docs/arch
 
 ### Checks
 
-`scripts/dotnet-ci.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/smoke.sh` runs the stack in containers and books through it. `scripts/e2e.sh` runs the browser end-to-end tests (`ui/tests/EndToEnd.Tests`): it starts the whole stack from the Aspire AppHost and drives the Angular app with Playwright's Chromium; `dotnet-ci.sh` skips them.
+`scripts/dotnet-ci.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/e2e.sh` runs the browser end-to-end tests (`ui/tests/EndToEnd.Tests`): it starts the whole stack from the Aspire AppHost and drives the Angular app with Playwright's Chromium; `dotnet-ci.sh` skips them.

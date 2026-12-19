@@ -13,7 +13,6 @@ Angular app behind a BFF.
 |---|---|
 | `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Needs Docker and Node. |
 | `scripts/dotnet-ci.sh` | The .NET checks exactly as CI runs them: locked restore, format, build, tests, EF model. Needs Docker. |
-| `scripts/smoke.sh` | The production-shaped containers from `docker-compose.yml`: books through them, then tears them down. |
 | `scripts/e2e.sh` | The browser end-to-end tests: Playwright's Chromium drives the Angular app on the stack the AppHost starts. |
 
 ## Architecture
