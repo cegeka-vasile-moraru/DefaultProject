@@ -3,16 +3,12 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.ServiceDiscovery;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
 namespace Microsoft.Extensions.Hosting;
 
-// Adds common Aspire services: service discovery, resilience, health checks, and OpenTelemetry.
-// This project should be referenced by each service project in your solution.
-// To learn more about using this project, see https://aka.ms/aspire/service-defaults
 public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
@@ -28,19 +24,13 @@ public static class Extensions
 
         builder.Services.ConfigureHttpClientDefaults(http =>
         {
-            // Turn on resilience by default
             http.AddStandardResilienceHandler();
-
-            // Turn on service discovery by default
             http.AddServiceDiscovery();
         });
+
         return builder;
     }
 
-    // What every service exports, besides ASP.NET Core, HttpClient and the runtime:
-    // - Csiusa.*: our own sources and meters (Csiusa.Booking, Csiusa.Api.Migrations), so new ones need no registration.
-    // - Wolverine: a span per handled or sent message, and its message counts and execution times.
-    // - Npgsql: a span per database command (EF Core's and Wolverine's alike), and connection pool and command metrics.
     private static readonly string[] Sources = ["Csiusa.*", "Wolverine", BackgroundDatabaseSpanFilter.NpgsqlSource];
 
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
@@ -61,11 +51,7 @@ public static class Extensions
                 .AddSource(builder.Environment.ApplicationName)
                 .AddSource(Sources)
                 .AddProcessor(new BackgroundDatabaseSpanFilter())
-                .AddAspNetCoreInstrumentation(options =>
-                    // Exclude health check requests from tracing
-                    options.Filter = context =>
-                        !context.Request.Path.StartsWithSegments(HealthEndpointPath, StringComparison.OrdinalIgnoreCase)
-                        && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath, StringComparison.OrdinalIgnoreCase))
+                .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation());
 
         AddOpenTelemetryExporters(builder);
@@ -73,8 +59,6 @@ public static class Extensions
         return builder;
     }
 
-    // Logs, traces and metrics all go out over OTLP once OTEL_EXPORTER_OTLP_ENDPOINT is set: the Aspire AppHost
-    // sets it to its dashboard; deployed environments point it at New Relic (ADR-0001). Unset, nothing is exported.
     private static void AddOpenTelemetryExporters(IHostApplicationBuilder builder)
     {
         var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
@@ -88,7 +72,6 @@ public static class Extensions
     public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         builder.Services.AddHealthChecks()
-            // Add a default liveness check to ensure app is responsive
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
 
         return builder;
@@ -96,19 +79,17 @@ public static class Extensions
 
     public static WebApplication MapDefaultEndpoints(this WebApplication app)
     {
-        // Adding health checks endpoints to applications in non-development environments has security implications.
-        // See https://aka.ms/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-        if (app.Environment.IsDevelopment())
+        if (!app.Environment.IsDevelopment())
         {
-            // All health checks must pass for app to be considered ready to accept traffic after starting
-            app.MapHealthChecks(HealthEndpointPath);
-
-            // Only health checks tagged with the "live" tag must pass for app to be considered alive
-            app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-            {
-                Predicate = r => r.Tags.Contains("live")
-            });
+            return app;
         }
+
+        app.MapHealthChecks(HealthEndpointPath);
+
+        app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+        {
+            Predicate = r => r.Tags.Contains("live")
+        });
 
         return app;
     }
