@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Csiusa.Architecture.Tests;
 
 // module-structure.md, "Today: Core + Infra": Infra is everything technical.
@@ -5,8 +7,9 @@ namespace Csiusa.Architecture.Tests;
 //   Contracts/    DTOs: API requests and responses
 //   DAL/          DbContext, repository implementations, Migrations/
 //   <Adapter>/    other technical adapters, one folder each (Operations.Infra/Email/)
+//   <Module>.http a request for every endpoint
 //   <Module>Module.cs
-public sealed class InfraTests
+public sealed partial class InfraTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
@@ -50,4 +53,69 @@ public sealed class InfraTests
         Assert.Empty(notRecords);
         Assert.Empty(usingCore);
     }
+
+    // "<Module>.http, next to Api/: a request for every endpoint." Endpoints are read from the source: each
+    // Map<Verb> route under the MapGroup before it, a {parameter} standing for any one path segment.
+    [Fact]
+    public void Every_endpoint_has_a_request_in_its_module_s_http_file()
+    {
+        var endpoints = Codebase.Modules.SelectMany(module => Endpoints(module.Name)).ToList();
+
+        var missing = endpoints
+            .Where(endpoint => !Requests(endpoint.Module)
+                .Any(request => request.Verb == endpoint.Verb && RouteMatcher(endpoint.Route).IsMatch(request.Path)))
+            .Select(endpoint => $"{endpoint.Module}.http: no {endpoint.Verb} {endpoint.Route}");
+
+        Assert.NotEmpty(endpoints);
+        Assert.Empty(missing);
+    }
+
+    private static string InfraFolder(string module) => Path.Combine(Codebase.Src, "Modules", module, $"{module}.Infra");
+
+    private static IEnumerable<(string Module, string Verb, string Route)> Endpoints(string module)
+    {
+        var api = Path.Combine(InfraFolder(module), "Api");
+        if (!Directory.Exists(api))
+        {
+            yield break;
+        }
+
+        foreach (var file in Codebase.SourceFiles(api))
+        {
+            var group = "";
+            foreach (Match map in MapCall().Matches(File.ReadAllText(file)))
+            {
+                var (kind, route) = (map.Groups["kind"].Value, map.Groups["route"].Value);
+                if (kind == "Group")
+                {
+                    group = route;
+                    continue;
+                }
+
+                yield return (module, kind.ToUpperInvariant(), Normalize(group + route));
+            }
+        }
+    }
+
+    private static IEnumerable<(string Verb, string Path)> Requests(string module)
+    {
+        var file = Path.Combine(InfraFolder(module), $"{module}.http");
+        return File.Exists(file)
+            ? HttpRequestLine().Matches(File.ReadAllText(file))
+                .Select(request => (request.Groups["verb"].Value, Normalize(request.Groups["path"].Value)))
+            : [];
+    }
+
+    // "/bookings/" and "/bookings" are the same route.
+    private static string Normalize(string path) => "/" + path.Trim('/');
+
+    private static Regex RouteMatcher(string route) => new(
+        "^" + string.Join('/', route.Split('/')
+            .Select(segment => segment.StartsWith('{') ? @"[^/]+" : Regex.Escape(segment))) + "$");
+
+    [GeneratedRegex("""\.Map(?<kind>Group|Get|Post|Put|Patch|Delete)\(\s*"(?<route>[^"]*)""")]
+    private static partial Regex MapCall();
+
+    [GeneratedRegex(@"^(?<verb>GET|POST|PUT|PATCH|DELETE)\s+\{\{baseUrl\}\}(?<path>[^\s?#]*)", RegexOptions.Multiline)]
+    private static partial Regex HttpRequestLine();
 }

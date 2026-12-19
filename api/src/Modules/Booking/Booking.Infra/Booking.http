@@ -1,0 +1,53 @@
+# Booking module endpoints (Api/BookingEndpoints.cs), for the Rider / IntelliJ HTTP Client.
+# Start the API through Aspire (aspire/AppHost) or `dotnet run --project api/src/Api`: both serve it on port 5025.
+# docker compose exposes only the BFF, which forwards /api to the API: use http://localhost:8080/api.
+@baseUrl = http://localhost:5025
+
+### Confirm a Booking: 201. A new id each run, so the request can be repeated.
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "bookingId": "{{$random.uuid}}",
+  "customerId": "11111111-1111-1111-1111-111111111111",
+  "specialistId": "22222222-2222-2222-2222-222222222222",
+  "serviceId": "33333333-3333-3333-3333-333333333333",
+  "startsAt": "2099-01-05T10:00:00Z",
+  "endsAt": "2099-01-05T10:30:00Z"
+}
+
+> {%
+    client.global.set("bookingId", response.body.bookingId);
+%}
+
+### Read back the Booking confirmed above: 200
+GET {{baseUrl}}/bookings/{{bookingId}}
+
+### An unknown Booking: 404
+GET {{baseUrl}}/bookings/00000000-0000-0000-0000-000000000000
+
+### Ends before it starts: 400, Booking.TimeSlot.EndsBeforeStart
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "bookingId": "{{$random.uuid}}",
+  "customerId": "11111111-1111-1111-1111-111111111111",
+  "specialistId": "22222222-2222-2222-2222-222222222222",
+  "serviceId": "33333333-3333-3333-3333-333333333333",
+  "startsAt": "2099-01-05T10:30:00Z",
+  "endsAt": "2099-01-05T10:00:00Z"
+}
+
+### In the past and 10 hours long: 400 listing both Booking.StartsInThePast and Booking.TimeSlot.TooLong
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "bookingId": "{{$random.uuid}}",
+  "customerId": "11111111-1111-1111-1111-111111111111",
+  "specialistId": "22222222-2222-2222-2222-222222222222",
+  "serviceId": "33333333-3333-3333-3333-333333333333",
+  "startsAt": "2020-01-05T10:00:00Z",
+  "endsAt": "2020-01-05T20:00:00Z"
+}

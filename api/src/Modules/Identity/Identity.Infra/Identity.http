@@ -1,0 +1,7 @@
+# Identity module endpoints (Api/IdentityEndpoints.cs), for the Rider / IntelliJ HTTP Client.
+# Start the API through Aspire (aspire/AppHost) or `dotnet run --project api/src/Api`: both serve it on port 5025.
+# docker compose exposes only the BFF, which forwards /api to the API: use http://localhost:8080/api.
+@baseUrl = http://localhost:5025
+
+### The module answers: 200
+GET {{baseUrl}}/identity

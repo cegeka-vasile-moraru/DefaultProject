@@ -34,6 +34,7 @@ api/src/Modules/Booking/
     ├── Contracts/             DTOs: API requests and responses
     ├── DAL/                   DbContext, repository implementations, Migrations/
     ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
+    ├── Booking.http           a request for every endpoint, to run from Rider's HTTP Client
     └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's entry points
 ```
 
@@ -48,7 +49,8 @@ api/src/Modules/Booking/
 - **Endpoints** translate between DTOs and Core: a request DTO becomes a command sent through
   Wolverine's `IMessageBus`; a domain object becomes a response DTO. Domain types never leave
   the module through the API. The translation is a Mapperly mapper next to the endpoints
-  (below).
+  (below). Every endpoint has a request in `<Module>.http`, next to `Api/`, against
+  `{{baseUrl}}`: adding or changing an endpoint updates it in the same commit.
 - **Each module owns its data**: its own `DbContext`, its own Postgres schema (`booking`), its own
   migrations in `DAL/Migrations`. Modules never read each other's tables.
 
@@ -168,7 +170,7 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
    `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map.
 2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters, and
    `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler) and
-   `Map<Module>Module`.
+   `Map<Module>Module`. Once it has endpoints, add `<Module>.http` beside them, with a request for each.
 3. Reference the Infra project from `api/src/Api`, and call both methods in `Program.cs`.
 4. Add both projects to `Csiusa.slnx` under **2. Modules/<Module>/**.
 
