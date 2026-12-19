@@ -294,7 +294,16 @@
         }
       },
       "Csiusa.Booking.Core": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.IntegrationEvents": "[1.0.0, )"
+        }
+      },
+      "Csiusa.IntegrationEvents": {
+        "type": "Project",
+        "dependencies": {
+          "WolverineFx": "[7.2.0, )"
+        }
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

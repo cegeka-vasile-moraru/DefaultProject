@@ -1328,7 +1328,11 @@
         "contentHash": "5K+9KFg2TdTl7VXv88Qzi/0lqK6JFoNP3lRuImPYGRV7K/QYklDyTrj4+A+KAki1JsQi6qKY+hDyY7d6WRqjrw=="
       },
       "Csiusa.Admin.Core": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
       },
       "Csiusa.Admin.Infra": {
         "type": "Project",
@@ -1353,7 +1357,10 @@
         }
       },
       "Csiusa.Booking.Core": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.IntegrationEvents": "[1.0.0, )"
+        }
       },
       "Csiusa.Booking.Infra": {
         "type": "Project",
@@ -1361,6 +1368,12 @@
           "Csiusa.Booking.Core": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
+        }
+      },
+      "Csiusa.IntegrationEvents": {
+        "type": "Project",
+        "dependencies": {
+          "WolverineFx": "[7.2.0, )"
         }
       },
       "Csiusa.ServiceDefaults": {

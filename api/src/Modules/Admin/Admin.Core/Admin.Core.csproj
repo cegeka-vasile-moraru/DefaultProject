@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Domain and use cases. No EF Core, no ASP.NET Core: persistence comes in through interfaces Infra implements. -->
+  <ItemGroup>
+    <PackageReference Include="WolverineFx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/IntegrationEvents/IntegrationEvents.csproj" />
+  </ItemGroup>
 
 </Project>
