@@ -4,7 +4,8 @@ root = true
 charset = utf-8
 insert_final_newline = true
 trim_trailing_whitespace = true
-# Line endings are left to .gitattributes, so Windows and Linux checkouts both pass.
+# LF on every OS, matching .gitattributes (eol=lf); dotnet format enforces it.
+end_of_line = lf
 
 [*.{cs,csx}]
 indent_style = space

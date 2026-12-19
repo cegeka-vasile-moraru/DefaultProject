@@ -1,6 +1,6 @@
 # Editor configuration, see https://editorconfig.org
 # Not `root`: charset, final newline and trailing whitespace come from the repo-root .editorconfig,
-# and line endings are left to .gitattributes. Prettier reads these settings, so
+# and line endings (lf) come from the repo-root .editorconfig and .gitattributes. Prettier reads these settings, so
 # `npm run format:check` is what enforces them.
 
 [*]

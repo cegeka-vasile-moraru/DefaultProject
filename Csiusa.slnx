@@ -10,7 +10,10 @@
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="docker-compose.yml" />
+    <File Path="dotnet-tools.json" />
     <File Path="global.json" />
+    <File Path="scripts/check.sh" />
+    <File Path="scripts/smoke.sh" />
     <File Path="docs/architecture/domain-structure.md" />
     <File Path="docs/architecture/integration-events.md" />
     <File Path="docs/architecture/module-structure.md" />

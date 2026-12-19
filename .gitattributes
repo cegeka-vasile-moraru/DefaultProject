@@ -1,6 +1,3 @@
-* text=auto
-
-# Read inside Linux containers: CRLF breaks line continuations
-Dockerfile text eol=lf
-*.sh text eol=lf
-*.yml text eol=lf
+# LF everywhere, on every OS: the tools (dotnet format, Prettier, Linux containers, agents) all agree on
+# one line ending, and a file never ends up with both.
+* text=auto eol=lf

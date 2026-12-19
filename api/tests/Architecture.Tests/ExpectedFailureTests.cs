@@ -69,6 +69,28 @@ public sealed partial class ExpectedFailureTests
         Assert.Empty(wrong);
     }
 
+    // "Only InvokeAsync<T> with the exact result type receives the result." Any other T leaves the handler's
+    // ErrorOr unmatched: Wolverine publishes it to nobody, and an expected failure vanishes.
+    [Fact]
+    public void InvokeAsync_asks_for_exactly_the_first_result_item_of_one_of_its_module_s_handlers()
+    {
+        var calls = Codebase.Modules.SelectMany(module => Codebase.SourceFiles(Path.Combine(Codebase.Src, "Modules", module.Name))
+                .SelectMany(file => File.ReadLines(file)
+                    .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                    .SelectMany(line => InvokeAsyncCall().Matches(line))
+                    .Select(match => (module, File: Codebase.RelativePath(file), Asked: Regex.Replace(match.Groups["type"].Value, @"\s", "")))))
+            .ToList();
+
+        var unmatched = calls
+            .Where(call => !Handlers.HandleMethods
+                .Where(found => found.Module == call.module)
+                .Any(found => CSharpName(Handlers.ResultItems(found.Handle)[0].Type) == call.Asked))
+            .Select(call => $"{call.File}: InvokeAsync<{call.Asked}>");
+
+        Assert.NotEmpty(calls);
+        Assert.Empty(unmatched);
+    }
+
     // "Integration event handlers keep throwing. Wolverine retries a handler that throws and then
     // dead-letters the message; a returned error would end the message silently." The retry policy sits
     // next to the handler, in a static Configure(HandlerChain chain).
@@ -154,6 +176,11 @@ public sealed partial class ExpectedFailureTests
         && type.Name.EndsWith("Errors", StringComparison.Ordinal)
         && module.Core.GetType($"{type.Namespace}.{AggregateOf(type)}") is not null;
 
+    // ErrorOr<Created>, not ErrorOr`1: the type as the source spells it.
+    private static string CSharpName(Type type) => type.IsGenericType
+        ? $"{type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)]}<{string.Join(',', type.GetGenericArguments().Select(CSharpName))}>"
+        : type.Name;
+
     private static string AggregateOf(Type errorsClass) => errorsClass.Name[..^"Errors".Length];
 
     private static string ExpectedStrategy(MethodInfo method) =>
@@ -175,6 +202,9 @@ public sealed partial class ExpectedFailureTests
                 Modifiers: string.Join(' ', match.Groups["modifiers"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
                 match.Groups["name"].Value,
                 file.Source)));
+
+    [GeneratedRegex(@"\.InvokeAsync<(?<type>[^()]+)>\(")]
+    private static partial Regex InvokeAsyncCall();
 
     [GeneratedRegex(@"\[Mapper(?:\([^)]*\))?\]\s*(?<modifiers>(?:\w+\s+)*?)class\s+(?<name>\w+)")]
     private static partial Regex MapperClass();

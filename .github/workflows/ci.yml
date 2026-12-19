@@ -24,14 +24,9 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet restore
-      # The build enforces the .editorconfig style rules; this also catches import order and whitespace.
-      # Fix locally with `dotnet format`.
-      - name: Check formatting
-        run: dotnet format --verify-no-changes --no-restore
-      - run: dotnet build --no-restore -c Release
-      # Integration tests start a Postgres container through Testcontainers (Docker is on the runner).
-      - run: dotnet test --no-build -c Release
+      # Locked restore, format, build, tests (Testcontainers uses the runner's Docker), EF model check.
+      # The same script runs locally, so a local pass means a CI pass.
+      - run: scripts/check.sh
 
   web:
     name: Angular build & test

@@ -12,4 +12,8 @@ Single-context layout (CONTEXT.md + docs/adr/ at repo root). See `docs/agents/do
 
 ### Module structure
 
-Adding, moving or splitting code under `api/src/Modules/`: read `docs/architecture/module-structure.md` first. It says which project and folder each kind of code belongs in.
+Changing code under `api/src/` or a doc in `docs/architecture/`: read `docs/architecture/module-structure.md` first. It says which project and folder each kind of code belongs in. `api/tests/Architecture.Tests` checks those docs: a rule change updates its test.
+
+### Checks
+
+`scripts/check.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/smoke.sh` runs the stack in containers and books through it.
