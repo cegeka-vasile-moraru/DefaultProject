@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Wolverine;
 
 namespace Csiusa.Architecture.Tests;
@@ -8,7 +9,8 @@ namespace Csiusa.Architecture.Tests;
 // ADR-0008: a module plugs into the host through two methods of one class. Steps 2 and 3 of adding a module
 // (all the steps: ModuleLayoutTests):
 //   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module (and its validators).
-//   3. Reference the Infra project from api/src/Api, and call both methods in Program.cs.
+//   3. Reference the Infra project from api/src/Api, and give the module its method in HostedModules.cs, listed in
+//      All: it calls both methods, and registers the migrations of every DbContext the module owns.
 public sealed class ModuleEntryPointTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
@@ -31,14 +33,23 @@ public sealed class ModuleEntryPointTests
         AssertExtendsAndReturns(entry, $"Map{module}Module", typeof(IEndpointRouteBuilder));
     }
 
+    // A module's method in HostedModules.cs runs only if All lists it; a DbContext without AddMigration<...>() would
+    // never be migrated by Database:MigrateOnStartup.
     [Theory]
     [MemberData(nameof(Modules))]
-    public void The_host_calls_the_module_s_Add_and_Map_in_Program_cs(string module)
+    public void The_host_has_a_method_for_the_module_that_adds_maps_and_migrates_it(string module)
     {
-        var program = File.ReadAllText(Path.Combine(Codebase.Src, "Api", "Program.cs"));
+        var host = File.ReadAllText(Path.Combine(Codebase.Src, "Api", "HostedModules.cs"));
+        var all = host.Split('\n').Single(line => line.Contains("HostedModule[] All", StringComparison.Ordinal));
+        var dbContexts = Codebase.Module(module).Infra.GetTypes()
+            .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DbContext)))
+            .Select(type => type.Name);
 
-        Assert.Contains($".Add{module}Module(", program, StringComparison.Ordinal);
-        Assert.Contains($".Map{module}Module(", program, StringComparison.Ordinal);
+        Assert.Contains($"HostedModule {module}()", host, StringComparison.Ordinal);
+        Assert.Contains($"{module}()", all, StringComparison.Ordinal);
+        Assert.Contains($".Add{module}Module(", host, StringComparison.Ordinal);
+        Assert.Contains($".Map{module}Module(", host, StringComparison.Ordinal);
+        Assert.All(dbContexts, dbContext => Assert.Contains($"AddMigration<{dbContext}>()", host, StringComparison.Ordinal));
     }
 
     // "opts.Discovery.IncludeAssembly for the Core assembly once it has a handler": Wolverine scans only the
