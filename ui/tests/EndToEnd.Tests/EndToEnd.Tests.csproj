@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Browser tests of the whole stack (Angular → BFF → API), started from the real AppHost.
-       scripts/check.sh skips them; scripts/e2e.sh and the CI e2e job run them. -->
+       scripts/dotnet-ci.sh skips them; scripts/e2e.sh and the CI e2e job run them. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>

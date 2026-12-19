@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The .NET checks, exactly as CI runs them: locked restore, format, build, tests, EF model.
-# Usage: scripts/check.sh   (CONFIGURATION=Debug scripts/check.sh to reuse a Debug build)
+# Usage: scripts/dotnet-ci.sh   (CONFIGURATION=Debug scripts/dotnet-ci.sh to reuse a Debug build)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 configuration="${CONFIGURATION:-Release}"

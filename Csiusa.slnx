@@ -12,7 +12,7 @@
     <File Path="docker-compose.yml" />
     <File Path="dotnet-tools.json" />
     <File Path="global.json" />
-    <File Path="scripts/check.sh" />
+    <File Path="scripts/dotnet-ci.sh" />
     <File Path="scripts/smoke.sh" />
     <File Path="docs/architecture/c4.md" />
     <File Path="docs/architecture/context-map.md" />

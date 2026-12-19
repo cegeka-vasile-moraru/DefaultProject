@@ -26,7 +26,7 @@ jobs:
           global-json-file: global.json
       # Locked restore, format, build, tests (Testcontainers uses the runner's Docker), EF model check.
       # The same script runs locally, so a local pass means a CI pass.
-      - run: scripts/check.sh
+      - run: scripts/dotnet-ci.sh
 
   e2e:
     name: Browser end-to-end tests

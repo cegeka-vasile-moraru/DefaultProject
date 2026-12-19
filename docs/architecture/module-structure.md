@@ -277,7 +277,7 @@ api/tests/
   per run from the real AppHost (`Aspire.Hosting.Testing`), with `Postgres:DataVolume=false` and a
   free `Web:Port`, so a run never touches the dev database or a dev session's port. The stack runs
   as in local development, real clock included, so these tests check what a user sees, not
-  time-dependent rules. `scripts/check.sh` skips them (by namespace);
+  time-dependent rules. `scripts/dotnet-ci.sh` skips them (by namespace);
   `scripts/e2e.sh` and the CI `e2e` job run them.
 
 ## Later: Api, Application, Core, Infra, Contracts
