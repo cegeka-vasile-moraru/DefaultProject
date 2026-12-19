@@ -1,11 +1,25 @@
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Today: Core + Infra" and "Adding a module": what a module is, and where its
-// projects sit in the repo and in the solution.
-public sealed partial class ModuleLayoutTests
+// ADR-0008: what a module is, and where its projects sit in the repo and in the solution. The README's
+// "Inside a module" draws the folders. Adding a module, in order (DependencyTests, ModuleEntryPointTests,
+// TestProjectTests and C4Tests check the steps):
+//   1. Create api/src/Modules/<Module>/<Module>.Core and <Module>.Infra, Infra referencing Core. A Core that
+//      publishes or handles integration events references BuildingBlocks/IntegrationEvents; one with a domain model
+//      (aggregates, business rules) BuildingBlocks/DomainModel; one that needs the current time BuildingBlocks/Time.
+//      A Core whose use cases can fail references ErrorOr; its Infra then references BuildingBlocks/Http for
+//      ToProblem(), and Riok.Mapperly (ExcludeAssets="runtime" PrivateAssets="all") once it has DTOs to map. A Core
+//      with command validators references FluentValidation, and its Infra FluentValidation.DependencyInjectionExtensions.
+//   2. Add <Module>Module.cs to Infra with Add<Module>Module (DbContext and its health check, repositories, adapters,
+//      opts.Discovery.IncludeAssembly for the Core assembly once it has a handler, AddValidatorsFromAssemblyContaining
+//      once it has validators) and Map<Module>Module. Once it has endpoints, add Api/<Module>.http beside them, with a
+//      request for each.
+//   3. Reference the Infra project from api/src/Api, and call both methods in Program.cs.
+//   4. Add both projects to Csiusa.slnx under 2. Modules/<Module>/.
+//   5. Once its Core has logic of its own, add api/tests/<Module>.Tests to Csiusa.slnx under 4. Tests.
+//   6. Add the module to the README's diagrams: the component diagram as "<Module> module", and the module diagram.
+public sealed class ModuleLayoutTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
@@ -25,18 +39,6 @@ public sealed partial class ModuleLayoutTests
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(expected, projects);
-    }
-
-    // The table of modules and what each owns is the architecture's map; it must name every module.
-    [Fact]
-    public void The_module_table_in_the_architecture_doc_lists_exactly_the_module_folders()
-    {
-        var doc = File.ReadAllText(Path.Combine(Codebase.Root, "docs", "architecture", "module-structure.md"));
-        var documented = ModuleTableRow().Matches(doc)
-            .Select(row => row.Groups["module"].Value)
-            .Order(StringComparer.Ordinal);
-
-        Assert.Equal(Codebase.Modules.Select(module => module.Name), documented);
     }
 
     // "Add both projects to Csiusa.slnx under 2. Modules/<Module>/."
@@ -67,7 +69,4 @@ public sealed partial class ModuleLayoutTests
         ["api", "tests", ..] => "/4. Tests/",
         _ => "a folder this test does not know yet",
     };
-
-    [GeneratedRegex(@"^\|\s*\*\*(?<module>\w+)\*\*\s*\|", RegexOptions.Multiline)]
-    private static partial Regex ModuleTableRow();
 }

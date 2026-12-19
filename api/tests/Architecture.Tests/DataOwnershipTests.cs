@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Today: Core + Infra": "Each module owns its data: its own DbContext, its own
+// ADR-0008: "Each module owns its data: its own DbContext, its own
 // Postgres schema (booking), its own migrations in DAL/Migrations. Modules never read each other's tables."
 // DependencyTests keep each module out of the others' code, and so out of their DbContexts.
 public sealed class DataOwnershipTests

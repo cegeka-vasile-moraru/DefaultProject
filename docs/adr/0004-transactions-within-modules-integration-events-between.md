@@ -16,4 +16,4 @@ Inside a module, one use case is one transaction: the handler makes every change
 - Larger transactions lock more rows. Watch contention on busy aggregates (for example a Specialist's TimeSlots).
 - Every integration event carries a stable `[MessageIdentity]`, so the type can move or be renamed while messages are in flight.
 - Outside effects such as email are at-least-once: a crash mid-send repeats the send. Their handlers must tolerate a duplicate.
-- Layout and rules: `docs/architecture/module-structure.md`.
+- Checked by `IntegrationEventTests` (the event rules, and how a handler publishes) and `DomainStructureTests` (no domain events) in `api/tests/Architecture.Tests`. The module layout is ADR-0008.

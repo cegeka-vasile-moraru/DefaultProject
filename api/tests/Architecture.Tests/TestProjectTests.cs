@@ -2,7 +2,30 @@ using System.Text.RegularExpressions;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Tests".
+// The test projects:
+//   api/tests/
+//   ├── Booking.Tests/        unit tests of Booking.Core: no database, no Docker
+//   │   ├── Domain/Bookings/  business rules, through the aggregate root (Booking.Confirm)
+//   │   ├── Application/      handlers called directly, with in-memory fakes (InMemoryBookingRepository)
+//   │   └── BookingTestData.cs  the fixed Now, valid ids and a valid command to vary
+//   ├── Api.Tests/            the API host against a real Postgres: HTTP and Wolverine, end to end
+//   │   ├── ApiFactory.cs     the host, its Postgres container, the fixed clock, the recorded emails
+//   │   ├── ApiTest.cs        the base of every test class here
+//   │   └── Handlers/         handlers run through Wolverine, below HTTP
+//   └── Architecture.Tests/   the code rules, one test class per topic
+// - A module gets its <Module>.Tests once its Core has logic of its own. A handler is called as the plain static
+//   method it is, with in-memory fakes for its interfaces, and the tuple it returns is checked.
+// - Api.Tests shares one host and one Postgres container across the run; tests in the collection run one at a time.
+//   A class never takes its own IClassFixture<ApiFactory>: it would start a second container and skip the reset.
+// - Handler tests (Api.Tests/Handlers/) run a handler through Wolverine without HTTP, with TrackActivity():
+//   InvokeAndWaitAsync<ErrorOr<...>> for a command, as its endpoint invokes it, PublishMessageAndWaitAsync for an
+//   integration event. They cover what a unit test cannot: the middleware (validation, transaction, Outbox) and the
+//   handlers an event reaches in other modules.
+// - Every clock in a test is fixed: unit tests use a FakeTimeProvider at a fixed Now (BookingTestData); ApiFactory
+//   replaces the host's IDateTimeProvider with one over its Clock, which a test may Advance. TimeProvider itself
+//   stays real, so Wolverine's retries and polling keep real time.
+// - Browser end-to-end tests (ui/tests/EndToEnd.Tests) are outside these rules: they run the real AppHost, real
+//   clock included, and check what a user sees. scripts/dotnet-ci.sh skips them; scripts/e2e.sh runs them.
 public sealed partial class TestProjectTests
 {
     private static readonly string Tests = Path.Combine(Codebase.Root, "api", "tests");

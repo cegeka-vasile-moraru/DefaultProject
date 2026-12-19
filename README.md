@@ -14,17 +14,18 @@ Angular app behind a BFF.
 | `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Needs Docker and Node. |
 | `scripts/dotnet-ci.sh` | The .NET checks exactly as CI runs them: locked restore, format, build, tests, EF model. Needs Docker. |
 | `scripts/e2e.sh` | The browser end-to-end tests: Playwright's Chromium drives the Angular app on the stack the AppHost starts. |
+| `npm run lint`, `npm run format:check`, `npm run build`, `npm test` (in `ui/web`) | The Angular checks CI runs: ESLint (angular-eslint and typescript-eslint, template accessibility included), Prettier, the build, Vitest. `npm run lint -- --fix` and `npm run format` fix what they can. |
 
 ## Architecture
 
 The system at three zoom levels ([C4 model](https://c4model.com)): who uses it, what runs, and what is
-inside the API. Anything marked *planned* or *not chosen* is not built yet.
+inside the API; then the modules, what is inside one, and what is inside the web app. Anything marked
+*planned* or *not chosen* is not built yet.
 
 **These diagrams are checked, not just drawn.** A new module or integration event updates them in the
 same commit: `C4Tests` (`api/tests/Architecture.Tests`) fails when a module or an event is missing
 here. It cannot see the rest, such as a new container or a changed arrow, so check those by eye when
-you change the system's shape. Inside the API, the module view is
-[`docs/architecture/context-map.md`](docs/architecture/context-map.md).
+you change the system's shape.
 
 Level 1 uses Mermaid's C4 syntax. Levels 2 and 3 are flowcharts: Mermaid's C4 layout crosses arrows
 once a diagram has a boundary.
@@ -105,14 +106,75 @@ flowchart LR
     operations -- "confirmation email<br/>(logged for now)" --> email
 ```
 
+### 4. Modules
+
+What each module owns, and how they depend on each other. Solid arrows are in place; dotted ones are
+needed but not decided yet (`CONTEXT.md`, "Open questions"). An arrow points from the module that owns
+the fact to the one that reacts to it, and the upstream module never knows its consumers. Between
+modules there are only integration events, or later a synchronous call through the upstream module's
+Contracts (ADR-0004, ADR-0008).
+
+```mermaid
+flowchart LR
+    Identity["<b>Identity</b><br/>accounts of everyone who signs in:<br/>Customers, Specialists, Workshop staff"]
+    Booking["<b>Booking</b><br/>Bookings and the TimeSlots they take"]
+    Operations["<b>Operations</b><br/>Notifications: emails, resends, delivery results;<br/>later the audit log"]
+
+    Booking -- "booking.confirmed<br/>integration event, through the Outbox;<br/>Operations conforms to it" --> Operations
+    Identity -. "who the Customer of a Booking is?<br/>Booking stores a CustomerId only" .-> Booking
+    Identity -. "the Customer's email address?<br/>emails go to a placeholder for now" .-> Operations
+```
+
+### 5. Inside a module
+
+Every module has a Core and an Infra project (ADR-0008); the domain model follows ADR-0009.
+
+```
+api/src/Modules/Booking/
+├── Booking.Core/              domain and use cases: no EF Core, no ASP.NET Core
+│   ├── Domain/                one folder per aggregate (Bookings/): root, errors, repository interface, Rules/
+│   └── Application/           commands, their validators and their Wolverine handlers (use cases)
+└── Booking.Infra/             everything technical
+    ├── Api/                   minimal API endpoints, their Mapperly mapper, Booking.http (a request per endpoint)
+    ├── Contracts/             DTOs: API requests and responses
+    ├── DAL/                   DbContext, repository implementations, Migrations/ (Postgres schema booking)
+    ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
+    └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's only entry points
+api/src/BuildingBlocks/        shared by the modules: DomainModel, IntegrationEvents, Http, Time, Validation
+```
+
+### 6. Inside the web app
+
+```
+ui/web/src/app/
+├── core/                         app-wide services and interceptors (runtime config, correlation id)
+├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export
+└── shared/components/
+    ├── page-layout.ts            header, <main> and footer; rendered once in app.html
+    ├── page-footer.ts
+    └── navigation/
+        ├── nav-items.ts          the one list of links the desktop and mobile navigation share
+        ├── nav-bar-brand.ts
+        ├── desktop/              tab bar (md and up)
+        └── mobile/               hamburger menu (below md)
+```
+
+- **Adding a page**: create `features/<name>/<name>.ts` with a default-exported component, add a lazy
+  route in `app.routes.ts`, and add it to `NAV_ITEMS` if it belongs in the navigation.
+- **Styling**: Angular Material (M3, `src/styles.scss`) plus Tailwind v4 (`src/tailwind.css`). Material's
+  system tokens are mapped to Tailwind colours (`bg-surface`, `text-primary`, …), so light and dark mode
+  stay in sync. Roboto is self-hosted through `@fontsource`: no external font CDN.
+- **Code style**: `ui/web/.editorconfig` sets 2-space indentation and inherits charset, final newline and
+  trailing whitespace from the root `.editorconfig`; Prettier reads both, so `format:check` enforces them.
+  Line endings are LF everywhere: `.gitattributes` checks files out with LF on every OS, and Prettier's
+  `endOfLine` is `lf`. `prettier-plugin-tailwindcss` sorts Tailwind classes, and `eslint-config-prettier`
+  turns off every ESLint rule that would fight Prettier.
+
 ## Documentation
 
 | Where | What |
 |---|---|
-| [`CONTEXT.md`](CONTEXT.md) | The domain language: Workshop, Specialist, Service, Customer, Booking, TimeSlot, Notification. |
-| [`docs/architecture/module-structure.md`](docs/architecture/module-structure.md) | Which project and folder each kind of code belongs in; the rules `Architecture.Tests` checks. |
-| [`docs/architecture/domain-structure.md`](docs/architecture/domain-structure.md) | How a module's domain model is laid out. |
-| [`docs/architecture/context-map.md`](docs/architecture/context-map.md) | How the modules depend on each other. |
-| [`docs/architecture/integration-events.md`](docs/architecture/integration-events.md) | The events modules exchange, and what each one triggers. |
-| [`docs/adr/`](docs/adr) | Architecture decision records. |
-| [`AGENTS.md`](AGENTS.md) | Instructions for coding agents: issue tracker, domain docs, checks. |
+| [`CONTEXT.md`](CONTEXT.md) | The domain language: Workshop, Specialist, Service, Customer, Booking, TimeSlot, Notification; and its open questions. |
+| [`docs/adr/`](docs/adr) | Why the architecture is the way it is: one record per decision. |
+| [`api/tests/Architecture.Tests`](api/tests/Architecture.Tests) | The code rules: which project and folder each kind of code belongs in, and how it is written. Each test class's header states its rules and the ADR behind them. |
+| [`AGENTS.md`](AGENTS.md) | Instructions for coding agents: issue tracker and domain docs ([`docs/agents/`](docs/agents)), code rules, checks. |

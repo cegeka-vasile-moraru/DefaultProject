@@ -2,7 +2,10 @@ using FluentValidation;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Validating commands (ADR-0006)".
+// ADR-0006, validating commands. A validator checks the shape of the input (required fields, lengths, formats);
+// business rules stay in the domain, as named rules returning <Aggregate>Errors. The middleware in
+// BuildingBlocks/Validation runs every registered validator of a command before the transaction opens, and hands
+// the caller an ErrorOr of validation errors keyed by the camelCased field path (customerId, items[0].name).
 public sealed class CommandValidationTests
 {
     // "A command's validator is a public sealed <Command>Validator : AbstractValidator<Command>, in its own file

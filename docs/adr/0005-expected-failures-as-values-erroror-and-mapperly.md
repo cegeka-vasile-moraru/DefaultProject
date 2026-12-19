@@ -16,4 +16,4 @@ Use cases return their expected failures (validation, not found, conflict) as `E
 - A handler must check for errors before adding anything to a repository: Wolverine's transaction middleware calls `SaveChanges` whenever the handler returns.
 - Failures detected only at commit (a duplicate key) still throw and become a 500. Turning one into a 409 needs an explicit check in the use case first.
 - Mapperly's unmapped-member diagnostics are warnings, and `TreatWarningsAsErrors` makes them fail the build. Nothing of Mapperly ships at runtime.
-- Layout and rules: `docs/architecture/module-structure.md`, "Expected failures and mapping".
+- Checked by `ExpectedFailureTests` in `api/tests/Architecture.Tests`; its header also lists the rules no test can see.

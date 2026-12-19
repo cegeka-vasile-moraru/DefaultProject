@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Csiusa.Booking.Tests.Application;
 
-// The handler called directly, as module-structure.md says: "a unit test checks the returned tuple without a bus".
+// The handler called directly, as IntegrationEventTests says: "a unit test checks the returned tuple without a bus".
 public sealed class ConfirmBookingHandlerTests
 {
     private readonly InMemoryBookingRepository _bookings = new();

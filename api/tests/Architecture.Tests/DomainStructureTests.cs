@@ -6,7 +6,32 @@ using ErrorOr;
 
 namespace Csiusa.Architecture.Tests;
 
-// domain-structure.md: one folder per aggregate in Domain/, named rules in its Rules/ folder, no domain events.
+// ADR-0009: how a module's Core/Domain/ is organized. One folder per aggregate, named in the plural, holding
+// everything that aggregate owns; Booking.Core/Domain/Bookings/ is the worked example.
+//   Booking.Core/Domain/
+//   ├── Bookings/                  one aggregate: Booking
+//   │   ├── Booking.cs             aggregate root: state, behaviour, invariants
+//   │   ├── BookingErrors.cs       every expected failure of the aggregate, with stable codes
+//   │   ├── IBookingRepository.cs  persistence port, implemented in Infra/DAL
+//   │   └── Rules/                 one class per invariant
+//   ├── <Aggregates>/              the next aggregate, same shape
+//   ├── Policies/                  pure decisions over several aggregates (none yet)
+//   └── I<Role>Context.cs          who is acting, as the domain sees it (none yet)
+// - Base types come from BuildingBlocks/DomainModel: the root of each aggregate folder derives from AggregateRoot and
+//   nothing else does (only a root has a repository); child entities from Entity (equal when type and Id match);
+//   values with no identity from ValueObject, listing their equality components. None of them carries domain events.
+// - The folder is the aggregate boundary: child entities, value objects and enumerations sit beside the root, and
+//   only the root's methods change them.
+// - Constructors are private. An aggregate is created by a static factory on itself (Booking.Confirm), or on the
+//   aggregate that guards the invariant, through an internal factory. A value object has a static factory
+//   returning ErrorOr<T>.
+// - Every invariant is one internal sealed record in Rules/, named for what must hold and ending in Rule. Its fields
+//   are the values it checks; it reads nothing else. Its Error is a field of the aggregate's <Aggregate>Errors class.
+//   A root method checks its rules first with BusinessRule.Check(...), returns rules.Errors if any is broken, and
+//   only then changes state.
+// - Time comes in as a value: a rule that needs the current time takes Now, which the handler gets from an injected
+//   IDateTimeProvider (clock.UtcNow) and passes into the domain.
+// - No domain events, no Events/ folder (ADR-0004).
 public sealed class DomainStructureTests
 {
     // "One folder per aggregate, named in the plural: the root's name plus s (Bookings/Booking.cs)." Only

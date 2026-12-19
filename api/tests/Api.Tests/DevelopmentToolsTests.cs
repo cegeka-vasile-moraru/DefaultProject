@@ -25,7 +25,7 @@ public sealed class DevelopmentToolsTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal("text/html", response.Content.Headers.ContentType?.MediaType);
     }
 
-    // module-structure.md: "each module registers checks for what it owns". A module's database is one of
+    // ADR-0008: "each module registers checks for what it owns". A module's database is one of
     // them, so every module DbContext has a check, named after it, and it passes against the test database.
     [Fact]
     public async Task Every_module_database_has_a_passing_health_check()

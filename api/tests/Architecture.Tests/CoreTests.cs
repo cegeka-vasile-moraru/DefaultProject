@@ -2,9 +2,12 @@ using System.Reflection;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Today: Core + Infra": Core is the domain and the use cases.
-//   Domain/       one folder per aggregate (domain-structure.md)
-//   Application/  commands and their Wolverine handlers
+// ADR-0008: Core is the domain and the use cases, with no EF Core and no ASP.NET Core. It may use Wolverine, since
+// its handlers are Wolverine handlers, and says what it needs from outside through interfaces its Infra implements
+// (IBookingRepository, IEmailSender). Handlers are plain static Handle methods: Wolverine wraps each one in a
+// transaction and calls SaveChanges, because it sees the DbContext behind the repository.
+//   Domain/       one folder per aggregate (ADR-0009, DomainStructureTests)
+//   Application/  commands, their validators and their Wolverine handlers
 public sealed class CoreTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;

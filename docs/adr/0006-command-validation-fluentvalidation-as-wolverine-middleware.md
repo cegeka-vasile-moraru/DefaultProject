@@ -15,4 +15,4 @@ Each command that needs input checks gets a FluentValidation validator, `<Comman
 - A validated command's handler must return an `ErrorOr` first, so the validation errors fit its result. The host refuses to start otherwise.
 - Like any returned `ErrorOr`, a validation failure reaches only a caller using `InvokeAsync<T>` with the exact result type. Sent any other way, it vanishes silently. Wolverine keeps the expected response type internal, so the middleware can't detect this.
 - Validators check input shape only. Business rules stay in the domain as named rules.
-- Layout and rules: `docs/architecture/module-structure.md`, "Validating commands".
+- Checked by `CommandValidationTests`, `ModuleEntryPointTests` (validators registered) and `DependencyTests` (who references `BuildingBlocks/Validation`) in `api/tests/Architecture.Tests`.

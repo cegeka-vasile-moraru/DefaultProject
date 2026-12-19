@@ -1,6 +1,6 @@
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Today: Core + Infra" and "Adding a module": which way dependencies point.
+// ADR-0008 and step 1 of adding a module (ModuleLayoutTests): which way dependencies point.
 // The .csproj files say what a project may reference; the compiled assemblies show what its code
 // actually uses, including types that arrive through another package.
 public sealed class DependencyTests
@@ -104,7 +104,7 @@ public sealed class DependencyTests
         Assert.Empty(project.FrameworkReferences);
     }
 
-    // domain-structure.md: Entity, AggregateRoot, ValueObject, IBusinessRule and BusinessRule.Check, on ErrorOr and nothing else.
+    // ADR-0009: Entity, AggregateRoot, ValueObject, IBusinessRule and BusinessRule.Check, on ErrorOr and nothing else.
     [Fact]
     public void DomainModel_references_nothing_but_ErrorOr()
     {
@@ -115,7 +115,7 @@ public sealed class DependencyTests
         Assert.Empty(project.FrameworkReferences);
     }
 
-    // domain-structure.md, "Time": IDateTimeProvider over .NET's TimeProvider, with no package at all.
+    // "Time comes in as a value" (DomainStructureTests): IDateTimeProvider over .NET's TimeProvider, with no package at all.
     [Fact]
     public void Time_references_nothing()
     {

@@ -5,11 +5,26 @@ using Wolverine.Attributes;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Integration events" and "Returning a value and events together", and the event
-// catalog in integration-events.md.
+// ADR-0004: between modules, and for outside effects such as email, communication goes through integration events.
 //   api/src/BuildingBlocks/IntegrationEvents/   Csiusa.IntegrationEvents
 //   └── Booking/                                one folder per publishing module
 //       └── BookingConfirmed.cs
+// The consumer's handler lives in its own module's Core, its error policy beside it in a static
+// Configure(HandlerChain chain): retry with cooldowns, then the dead-letter table. An outside effect such as an
+// email can repeat after a crash mid-send, so it must tolerate a duplicate.
+//
+// Returning a value and events together:
+// - Every published event is named in the handler's signature, as a tuple item: (ErrorOr<Created> Result,
+//   BookingConfirmed? Event). Wolverine hands the caller the item whose type matches its InvokeAsync<T>, and writes
+//   every other non-null item to the Outbox in the handler's transaction. The signature shows what a use case
+//   publishes, and a unit test checks the returned tuple without a bus.
+// - To return real values, replace Created with a result record defined in Core beside the command
+//   (ErrorOr<ConfirmBookingResult>); the endpoint invokes InvokeAsync<ErrorOr<ConfirmBookingResult>> and maps it.
+// - OutgoingMessages takes the event's place only when the number or types of events vary between runs. An
+//   injected IMessageBus.PublishAsync is the last resort: still transactional, but the effect no longer shows in
+//   the signature.
+// - Asking another module for data is a synchronous call through its Contracts (ADR-0008), never a query message.
+// Every event also has an arrow in the README's diagrams (C4Tests).
 public sealed partial class IntegrationEventTests
 {
     // Past participles that don't end in -ed. Add one here when an event needs it.
@@ -115,52 +130,11 @@ public sealed partial class IntegrationEventTests
         Assert.Empty(swallowed);
     }
 
-    // "Every event has an entry in integration-events.md: its flow (trigger → publishing handler → Outbox →
-    // each consuming handler) and each module's effect. Adding an event, a publisher or a handler updates
-    // the entry in the same commit."
-    [Fact]
-    public void The_event_catalog_has_one_entry_per_event()
-    {
-        var documented = CatalogEntries().Select(entry => $"{entry.Identity}: {entry.Type}").Order(StringComparer.Ordinal);
-        var events = Events.Select(type => $"{IdentityOf(type)}: {type.Name}").Order(StringComparer.Ordinal);
-
-        Assert.Equal(events, documented);
-    }
-
-    // A publisher is found by its signature, so an event sent through OutgoingMessages or IMessageBus is not.
-    [Fact]
-    public void A_catalog_entry_names_every_handler_that_publishes_or_handles_its_event()
-    {
-        var entries = CatalogEntries().ToDictionary(entry => entry.Identity, entry => entry.Body, StringComparer.Ordinal);
-        var handlers = Handlers.HandleMethods
-            .SelectMany(found => Events
-                .Where(type => Handlers.MessageOf(found.Handle) == type
-                    || Handlers.ResultItems(found.Handle).Any(item => item.Type == type))
-                .Select(type => (Identity: IdentityOf(type), Handler: $"{found.Handle.DeclaringType!.Name} ({found.Module.Name})")))
-            .ToList();
-
-        var missing = handlers
-            .Where(found => !entries.TryGetValue(found.Identity, out var body) || !body.Contains(found.Handler, StringComparison.Ordinal))
-            .Select(found => $"{found.Identity}: {found.Handler}");
-
-        Assert.NotEmpty(handlers);
-        Assert.Empty(missing);
-    }
-
     private static string IdentityOf(Type type) => type.GetCustomAttribute<MessageIdentityAttribute>()?.Alias ?? "";
 
     // Csiusa.IntegrationEvents.<Publisher>
     private static string PublisherOf(Type type) => type.Namespace?.Split('.').ElementAtOrDefault(2) ?? "";
 
-    private static IEnumerable<(string Identity, string Type, string Body)> CatalogEntries() =>
-        CatalogEntry().Matches(File.ReadAllText(Path.Combine(Codebase.Root, "docs", "architecture", "integration-events.md")))
-            .Select(match => (match.Groups["identity"].Value, match.Groups["type"].Value, match.Groups["body"].Value));
-
     [GeneratedRegex("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$")]
     private static partial Regex LowercaseDottedName();
-
-    // "## `booking.confirmed`: `BookingConfirmed`" and the entry up to the next heading. The template's
-    // placeholder heading doesn't match.
-    [GeneratedRegex(@"^## `(?<identity>[a-z0-9.-]+)`: `(?<type>\w+)`[ \t]*\r?$(?<body>(?:(?!^## )[\s\S])*)", RegexOptions.Multiline)]
-    private static partial Regex CatalogEntry();
 }

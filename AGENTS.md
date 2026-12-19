@@ -10,9 +10,9 @@ Single-context layout (CONTEXT.md + docs/adr/ at repo root). See `docs/agents/do
 
 ## Codebase
 
-### Module structure
+### Code rules
 
-Changing code under `api/src/` or a doc in `docs/architecture/`: read `docs/architecture/module-structure.md` first. It says which project and folder each kind of code belongs in. `api/tests/Architecture.Tests` checks those docs: a rule change updates its test.
+Changing code under `api/src/`: the rules are the tests in `api/tests/Architecture.Tests`, and the README's "Inside a module" tree shows where each kind of code goes. Each test class's header states its rules and the ADR behind them; `ModuleLayoutTests` lists the steps to add a module. Run them with `dotnet test api/tests/Architecture.Tests` (no Docker needed). A rule change updates its test in the same commit.
 
 ### Checks
 

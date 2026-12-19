@@ -2,7 +2,7 @@ using System.Xml.Linq;
 
 namespace Csiusa.Architecture.Tests;
 
-// A .csproj read as XML: its references are the dependency graph module-structure.md describes.
+// A .csproj read as XML: its references are the dependency graph ADR-0008 describes.
 public sealed class ProjectFile(string path)
 {
     private readonly XDocument _xml = XDocument.Load(path);

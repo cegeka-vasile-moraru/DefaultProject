@@ -4,7 +4,10 @@ using System.Reflection;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Telemetry (ADR-0007)".
+// ADR-0007, telemetry. A module's spans and metrics come from one public static <Module>Telemetry class in
+// Core/Application, its ActivitySource and Meter both named Csiusa.<Module>, its metrics csiusa.<module>.<name>
+// (BookingTelemetry, csiusa.booking.bookings.confirmed). Its spans are children of Wolverine's span for the message.
+// Tags carry ids and error codes, never personal data; an expected failure (ErrorOr) is a tag, not an error status.
 public sealed class TelemetryTests
 {
     private const BindingFlags StaticFields =

@@ -2,7 +2,10 @@ using System.Text.RegularExpressions;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Today: Core + Infra": Infra is everything technical.
+// ADR-0008: Infra references its Core and is everything technical. Endpoints translate between DTOs and Core: a
+// request DTO becomes a command sent through Wolverine's IMessageBus, a domain object becomes a response DTO, and
+// domain types never leave the module through the API. Adding or changing an endpoint updates its request in
+// Api/<Module>.http, against {{baseUrl}}, in the same commit.
 //   Api/          minimal API endpoints, their Mapperly mappers, and <Module>.http: a request for every endpoint
 //   Contracts/    DTOs: API requests and responses
 //   DAL/          DbContext, repository implementations, Migrations/

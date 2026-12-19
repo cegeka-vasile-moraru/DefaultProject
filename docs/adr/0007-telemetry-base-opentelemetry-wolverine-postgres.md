@@ -16,4 +16,4 @@ ServiceDefaults is the one place telemetry is configured, for every service. Bes
 - Message `[Audit]` members are logged and tagged: ids only, never personal data.
 - The booking counter counts the domain's decision. A booking whose commit then fails, such as a duplicate id, still counts as confirmed.
 - docker-compose sets no OTLP endpoint, so it exports nothing.
-- Layout and rules: `docs/architecture/module-structure.md`, "Telemetry".
+- Checked by `TelemetryTests` in `api/tests/Architecture.Tests` (names, and where a module's telemetry lives) and in `api/tests/Api.Tests` (what the host actually exports).

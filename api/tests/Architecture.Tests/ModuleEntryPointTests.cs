@@ -5,7 +5,8 @@ using Wolverine;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Adding a module": a module plugs into the host through two methods of one class.
+// ADR-0008: a module plugs into the host through two methods of one class. Steps 2 and 3 of adding a module
+// (all the steps: ModuleLayoutTests):
 //   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module (and its validators).
 //   3. Reference the Infra project from api/src/Api, and call both methods in Program.cs.
 public sealed class ModuleEntryPointTests

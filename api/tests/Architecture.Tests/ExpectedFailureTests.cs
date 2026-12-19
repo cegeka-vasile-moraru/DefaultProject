@@ -6,7 +6,18 @@ using Wolverine.Runtime.Handlers;
 
 namespace Csiusa.Architecture.Tests;
 
-// module-structure.md, "Expected failures and mapping (ADR-0005)".
+// ADR-0005, expected failures and mapping. ErrorOr and FluentValidation are the only packages Core may use besides
+// Wolverine. Rules no test here can see:
+// - A command handler checks for errors before adding anything to a repository: Wolverine calls SaveChanges
+//   whenever the handler returns, error or not.
+// - Only InvokeAsync<T> with the exact result type receives the result. Sent any other way (SendAsync,
+//   PublishAsync, a durable queue, cascaded from another handler, or invoked with a different T), the ErrorOr is
+//   published as an ordinary message nobody handles, and an expected failure vanishes with no log, no retry and no
+//   dead letter. A command that runs asynchronously throws on failure instead, like an integration event handler.
+// - Endpoints turn errors into HTTP with errors.ToProblem() (BuildingBlocks/Http), and never build an error body by
+//   hand: every error response is a ProblemDetails (RFC 9457), set up once in Program.cs.
+// - Mappers sit in Infra/Api, not in Contracts/, because a future Contracts project may not reference Core
+//   (ADR-0008). Mapperly stays in Infra: Core builds its integration events by hand.
 public sealed partial class ExpectedFailureTests
 {
     // "Its errors are static fields of one <Aggregate>Errors class beside the aggregate root in Domain/<Aggregates>/
