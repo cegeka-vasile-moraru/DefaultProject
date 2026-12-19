@@ -1,5 +1,6 @@
 using System.Reflection;
 using ErrorOr;
+using FluentValidation;
 
 namespace Csiusa.Architecture.Tests;
 
@@ -17,6 +18,11 @@ public static class TypeExtensions
     public static bool IsIntegrationEvent(this Type type) => type.Assembly == Codebase.IntegrationEvents;
 
     public static bool IsErrorOr(this Type type) => type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ErrorOr<>);
+
+    // The IValidator<TCommand> interfaces a FluentValidation validator implements, one per command it validates.
+    public static IEnumerable<Type> ValidatorInterfaces(this Type type) => type is { IsClass: true, IsAbstract: false }
+        ? type.GetInterfaces().Where(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IValidator<>))
+        : [];
 
     // Domain/ or a folder below it (Domain/Bookings/, Domain/Bookings/Rules/).
     public static bool IsInDomain(this Type type, AppModule module) =>

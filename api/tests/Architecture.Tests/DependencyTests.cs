@@ -9,8 +9,8 @@ public sealed class DependencyTests
     private static readonly string[] TechnicalAssemblies =
         ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Riok.Mapperly", "Csiusa.Http"];
 
-    // "It may use Wolverine"; "ErrorOr is the one package Core may use besides Wolverine".
-    private static readonly string[] CorePackages = ["WolverineFx", "ErrorOr"];
+    // "It may use Wolverine"; "ErrorOr and FluentValidation are the only packages Core may use besides Wolverine".
+    private static readonly string[] CorePackages = ["WolverineFx", "ErrorOr", "FluentValidation"];
 
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
@@ -30,7 +30,7 @@ public sealed class DependencyTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Core_references_no_package_but_Wolverine_and_ErrorOr_and_no_ASP_NET_Core(string module)
+    public void Core_references_no_package_but_Wolverine_ErrorOr_and_FluentValidation_and_no_ASP_NET_Core(string module)
     {
         var core = Codebase.Project($"{module}.Core");
 
@@ -124,6 +124,22 @@ public sealed class DependencyTests
         Assert.Empty(project.ProjectReferences);
         Assert.Empty(project.Packages);
         Assert.Empty(project.FrameworkReferences);
+    }
+
+    // "Validating commands": BuildingBlocks/Validation is Wolverine middleware turning FluentValidation failures
+    // into ErrorOr errors, and only the host references it.
+    [Fact]
+    public void Validation_references_nothing_but_Wolverine_FluentValidation_and_ErrorOr_and_only_the_host_references_it()
+    {
+        var project = Codebase.Project("Validation");
+        var referencing = Codebase.Projects
+            .Where(other => other.ProjectReferences.Contains("Validation"))
+            .Select(other => other.Name);
+
+        Assert.Empty(project.ProjectReferences);
+        Assert.Equal(["ErrorOr", "FluentValidation", "WolverineFx"], project.Packages.Order(StringComparer.Ordinal));
+        Assert.Empty(project.FrameworkReferences);
+        Assert.Equal(["Api"], referencing);
     }
 
     // "Riok.Mapperly (with ExcludeAssets="runtime" PrivateAssets="all")": a source generator, absent at run

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Wolverine middleware that runs a command's FluentValidation validators before its handler and hands
+       their failures back as ErrorOr validation errors (ADR-0006). Only the API host references this. -->
+  <ItemGroup>
+    <PackageReference Include="ErrorOr" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="WolverineFx" />
+  </ItemGroup>
+
+</Project>

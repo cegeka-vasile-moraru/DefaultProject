@@ -3,6 +3,7 @@ using Csiusa.Booking.Infra.DAL;
 using Csiusa.Identity.Infra;
 using Csiusa.Operations.Infra;
 using Csiusa.Time;
+using Csiusa.Validation;
 using JasperFx;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
@@ -13,6 +14,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddOpenApi();
+
+// Every error response is an RFC 9457 ProblemDetails (application/problem+json): the ones endpoints return
+// (ErrorOrResults.ToProblem), unhandled exceptions, and bare status codes (an unknown route, an unreadable body).
+// ASP.NET Core adds type, title, status and traceId; instance names the request that failed.
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+    context.ProblemDetails.Instance ??= context.HttpContext.Request.Path);
 
 // Handlers read the clock through IDateTimeProvider, never DateTime.UtcNow, so tests can fix the time.
 builder.Services.AddSingleton(TimeProvider.System);
@@ -33,12 +40,26 @@ builder.Host.UseWolverine(opts =>
     // dedupes by message id + destination rather than id alone.
     opts.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
 
+    // ADR-0006: a command's FluentValidation validators run before its handler, and their failures come back
+    // to the endpoint as ErrorOr validation errors, like a domain rule's.
+    opts.UseCommandValidation();
+
     opts.AddIdentityModule();
     opts.AddBookingModule(connectionString);
     opts.AddOperationsModule();
 });
 
 var app = builder.Build();
+
+// An exception the code did not expect becomes a 500 ProblemDetails, without its details; it is still logged.
+// A bad request (unreadable JSON) keeps its 400.
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception is BadHttpRequestException badRequest
+        ? badRequest.StatusCode
+        : StatusCodes.Status500InternalServerError,
+});
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {

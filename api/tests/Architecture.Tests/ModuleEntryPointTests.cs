@@ -6,7 +6,7 @@ using Wolverine;
 namespace Csiusa.Architecture.Tests;
 
 // module-structure.md, "Adding a module": a module plugs into the host through two methods of one class.
-//   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module.
+//   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module (and its validators).
 //   3. Reference the Infra project from api/src/Api, and call both methods in Program.cs.
 public sealed class ModuleEntryPointTests
 {
@@ -14,6 +14,9 @@ public sealed class ModuleEntryPointTests
 
     public static TheoryData<string> ModulesWithHandlers =>
         new(Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.IsHandler())).Select(module => module.Name));
+
+    public static TheoryData<string> ModulesWithValidators =>
+        new(Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.ValidatorInterfaces().Any())).Select(module => module.Name));
 
     [Theory]
     [MemberData(nameof(Modules))]
@@ -44,11 +47,33 @@ public sealed class ModuleEntryPointTests
     public async Task A_module_whose_Core_has_handlers_adds_Core_to_Wolverine_discovery(string module)
     {
         await using var options = new WolverineOptions();
-        var add = Codebase.Module(module).Infra.GetType($"Csiusa.{module}.Infra.{module}Module")!.GetMethod($"Add{module}Module")!;
 
-        add.Invoke(null, [options, .. add.GetParameters().Skip(1).Select(RegistrationOnlyArgument)]);
+        AddModule(module, options);
 
         Assert.Contains(Codebase.Module(module).Core, options.Assemblies);
+    }
+
+    // "Its Infra registers them in Add<Module>Module": the validation middleware runs only the validators
+    // the container knows, so an unregistered one never runs.
+    [Theory]
+    [MemberData(nameof(ModulesWithValidators))]
+    public async Task A_module_whose_Core_has_validators_registers_them(string module)
+    {
+        await using var options = new WolverineOptions();
+
+        AddModule(module, options);
+
+        var unregistered = Codebase.Module(module).CoreTypes
+            .SelectMany(type => type.ValidatorInterfaces())
+            .Where(validator => !options.Services.Any(service => service.ServiceType == validator))
+            .Select(validator => validator.ToString());
+        Assert.Empty(unregistered);
+    }
+
+    private static void AddModule(string module, WolverineOptions options)
+    {
+        var add = Codebase.Module(module).Infra.GetType($"Csiusa.{module}.Infra.{module}Module")!.GetMethod($"Add{module}Module")!;
+        add.Invoke(null, [options, .. add.GetParameters().Skip(1).Select(RegistrationOnlyArgument)]);
     }
 
     // Both methods extend the builder they configure and return it, so the host can chain them.

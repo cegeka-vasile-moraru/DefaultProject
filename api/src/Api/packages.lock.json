@@ -600,7 +600,8 @@
           "Csiusa.DomainModel": "[1.0.0, )",
           "Csiusa.IntegrationEvents": "[1.0.0, )",
           "Csiusa.Time": "[1.0.0, )",
-          "ErrorOr": "[2.1.1, )"
+          "ErrorOr": "[2.1.1, )",
+          "FluentValidation": "[12.2.0, )"
         }
       },
       "Csiusa.Booking.Infra": {
@@ -608,6 +609,7 @@
         "dependencies": {
           "Csiusa.Booking.Core": "[1.0.0, )",
           "Csiusa.Http": "[1.0.0, )",
+          "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
@@ -669,11 +671,34 @@
       "Csiusa.Time": {
         "type": "Project"
       },
+      "Csiusa.Validation": {
+        "type": "Project",
+        "dependencies": {
+          "ErrorOr": "[2.1.1, )",
+          "FluentValidation": "[12.2.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
       "ErrorOr": {
         "type": "CentralTransitive",
         "requested": "[2.1.1, )",
         "resolved": "2.1.1",
         "contentHash": "Y/AhvEZ5DjSi993Db1VrnYpK8YpM4o+tonF4f+AtXDzrIHYvbjWJD7fpip+ugSwW8kMw+XXEnMlJM7E0BKJBWA=="
+      },
+      "FluentValidation": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
+      },
+      "FluentValidation.DependencyInjectionExtensions": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "QpKXgiO9E6wXCh19X2Musn8MZM0xt7KQt/QrD6GDBn3MCUfy8a+rkhCzrYJNCfoxTsTRQ7bpKP8T3geTnJNNeQ==",
+        "dependencies": {
+          "FluentValidation": "12.2.0"
+        }
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

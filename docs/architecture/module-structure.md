@@ -28,7 +28,7 @@ api/src/Modules/Booking/
 ├── Booking.Core/              Csiusa.Booking.Core: domain and use cases
 │   ├── Domain/                one folder per aggregate (Bookings/): root, errors, repository interface,
 │   │                          Rules/; see domain-structure.md
-│   └── Application/           commands and their Wolverine handlers (use cases)
+│   └── Application/           commands, their validators and their Wolverine handlers (use cases)
 └── Booking.Infra/             Csiusa.Booking.Infra: everything technical
     ├── Api/                   minimal API endpoints and their Mapperly mappers (BookingMapper)
     ├── Contracts/             DTOs: API requests and responses
@@ -61,8 +61,9 @@ api/src/Modules/Booking/
   fields of one `<Aggregate>Errors` class beside the aggregate root in `Domain/<Aggregates>/`
   (`BookingErrors.TimeSlotEndsBeforeStart`), with a stable code such as
   `Booking.TimeSlot.EndsBeforeStart`. Each invariant is a named business rule that reports one of
-  those errors ([`domain-structure.md`](domain-structure.md)). ErrorOr is the one package Core may use
-  besides Wolverine: it is a plain value type, not a technical dependency.
+  those errors ([`domain-structure.md`](domain-structure.md)). ErrorOr and FluentValidation are the
+  only packages Core may use besides Wolverine: neither is a technical dependency (below, "Validating
+  commands").
 - **A command handler an endpoint invokes** returns a tuple: the `ErrorOr` result first, then any
   integration event, `null` on failure. It checks for errors **before** adding anything to a
   repository: Wolverine calls `SaveChanges` whenever the handler returns, error or not. The
@@ -76,16 +77,43 @@ api/src/Modules/Booking/
 - **Integration event handlers keep throwing.** Wolverine retries a handler that throws and then
   dead-letters the message; a returned error would end the message silently.
 - **Endpoints turn errors into HTTP** with `errors.ToProblem()` from `BuildingBlocks/Http`:
-  validation errors become one 400 `ValidationProblem` keyed by error code; otherwise the first
-  other error decides the status (NotFound 404, Conflict 409, Unauthorized 401, Forbidden 403,
-  anything else 500). Unexpected failures (a lost database, a duplicate key at commit) still throw
-  and become a 500.
+  validation errors become one 400 `ValidationProblem` keyed by error code (a domain error) or field
+  path (a validator's); otherwise the first other error decides the status (NotFound 404, Conflict
+  409, Unauthorized 401, Forbidden 403, anything else 500). Unexpected failures (a lost database, a
+  duplicate key at commit) still throw and become a 500.
+- **Every error response is a ProblemDetails** (RFC 9457, `application/problem+json`), set up once in
+  `Program.cs`: `AddProblemDetails` stamps every one with `instance` (the request path) and
+  `traceId`; the exception handler turns an unhandled exception into a 500 and an unreadable request
+  body into a 400; status code pages give a bare 404 or 405 a body. Endpoints never build an error
+  body by hand.
 - **DTOs are mapped by Mapperly**, a source generator: `[Mapper] internal static partial class
   <Module>Mapper` in `Infra/Api/`, not in `Contracts/`, because a future Contracts project may not
   reference Core. Request → command methods use `RequiredMappingStrategy.Source` (every field the
   API accepts must be used); domain → response methods use `RequiredMappingStrategy.Target` (every
   field the API promises must be filled). An unmapped member is a build warning, and warnings fail
   the build. Mapperly stays in Infra: Core builds its integration events by hand.
+
+## Validating commands (ADR-0006)
+
+- **A command's validator is a public sealed `<Command>Validator : AbstractValidator<Command>`, in
+  its own file `<Command>Validator.cs` beside the command in `Core/Application`**
+  (`ConfirmBookingValidator`). It checks the shape of the input: required fields, lengths, formats.
+  Business rules stay in the domain, as named rules returning `<Aggregate>Errors`.
+- **Validation runs before the handler, like a MediatR pipeline behavior.** `BuildingBlocks/Validation`
+  is Wolverine middleware, switched on once in `Program.cs` with `opts.UseCommandValidation()`. For
+  every command with a registered validator it runs all of them before the transaction opens; on
+  failure the handler never runs, nothing is saved or published, and the caller gets an `ErrorOr`
+  of `Error.Validation` errors keyed by the camelCased field path (`customerId`, `items[0].name`).
+  The endpoint turns them into a 400 with `ToProblem()`, exactly like a domain error. Nothing throws.
+- **The handler of a validated command returns an `ErrorOr` first**: the validation errors come back
+  in it. The host refuses to start otherwise. The `InvokeAsync<T>` rule above applies unchanged:
+  sent any other way, a validation failure vanishes like any other returned error.
+- **Its Infra registers them in `Add<Module>Module`** with
+  `opts.Services.AddValidatorsFromAssemblyContaining<SomeCommand>()`: the middleware runs only the
+  validators the container knows.
+- **Only the host references `BuildingBlocks/Validation`**; it references nothing but Wolverine,
+  FluentValidation and ErrorOr. Core references the `FluentValidation` package only, Infra
+  `FluentValidation.DependencyInjectionExtensions`.
 
 ## Consistency: transactions inside, events between
 
@@ -167,9 +195,11 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
    `BuildingBlocks/DomainModel`, and one that needs the current time references `BuildingBlocks/Time`.
    A Core whose use cases can fail references `ErrorOr`; its
    Infra then references `BuildingBlocks/Http` for `ToProblem()`, and `Riok.Mapperly` (with
-   `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map.
-2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters, and
-   `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler) and
+   `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map. A Core with command
+   validators references `FluentValidation`, and its Infra `FluentValidation.DependencyInjectionExtensions`.
+2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters,
+   `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler, and
+   `AddValidatorsFromAssemblyContaining` once it has validators) and
    `Map<Module>Module`. Once it has endpoints, add `<Module>.http` beside them, with a request for each.
 3. Reference the Infra project from `api/src/Api`, and call both methods in `Program.cs`.
 4. Add both projects to `Csiusa.slnx` under **2. Modules/<Module>/**.

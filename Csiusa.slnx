@@ -26,6 +26,7 @@
     <Project Path="api/src/BuildingBlocks/IntegrationEvents/IntegrationEvents.csproj" />
     <Project Path="api/src/BuildingBlocks/Http/Http.csproj" />
     <Project Path="api/src/BuildingBlocks/Time/Time.csproj" />
+    <Project Path="api/src/BuildingBlocks/Validation/Validation.csproj" />
   </Folder>
   <Folder Name="/2. Modules/" />
   <Folder Name="/2. Modules/Identity/">

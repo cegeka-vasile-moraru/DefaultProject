@@ -36,13 +36,16 @@ public static class Codebase
 
     public static Assembly Time => Load("Time");
 
+    public static Assembly Validation => Load("Validation");
+
     // The types of every module and building block.
     public static IEnumerable<Type> Types => Modules
         .SelectMany(module => module.Types)
         .Concat(TypesOf(IntegrationEvents))
         .Concat(TypesOf(Http))
         .Concat(TypesOf(DomainModel))
-        .Concat(TypesOf(Time));
+        .Concat(TypesOf(Time))
+        .Concat(TypesOf(Validation));
 
     public static AppModule Module(string name) => Modules.Single(module => module.Name == name);
 
