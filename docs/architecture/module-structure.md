@@ -203,6 +203,44 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
    `Map<Module>Module`. Once it has endpoints, add `<Module>.http` beside them, with a request for each.
 3. Reference the Infra project from `api/src/Api`, and call both methods in `Program.cs`.
 4. Add both projects to `Csiusa.slnx` under **2. Modules/<Module>/**.
+5. Once its Core has logic of its own, add `api/tests/<Module>.Tests` (below, "Tests") to `Csiusa.slnx`
+   under **4. Tests**.
+
+## Tests
+
+```
+api/tests/
+├── Booking.Tests/           unit tests of Booking.Core: no database, no Docker
+│   ├── Domain/Bookings/     business rules, through the aggregate root (Booking.Confirm)
+│   ├── Application/         handlers called directly, with in-memory fakes (InMemoryBookingRepository)
+│   └── BookingTestData.cs   the fixed Now, valid ids and a valid command to vary
+├── Api.Tests/               the API host against a real Postgres: HTTP and Wolverine, end to end
+│   ├── ApiFactory.cs        the host, its Postgres container, the fixed clock, the recorded emails
+│   ├── ApiTest.cs           the base of every test class here
+│   └── Handlers/            handlers run through Wolverine, below HTTP
+└── Architecture.Tests/      the rules in docs/architecture, one test class per section
+```
+
+- **`<Module>.Tests` tests one module's Core and nothing else**: it references `<Module>.Core` only,
+  with no database, container or web host. Business rules are checked through the domain
+  (`Booking.Confirm`); a handler is called as the plain static method it is, with in-memory fakes for
+  its interfaces, and the tuple it returns is checked. A module gets its test project once its Core
+  has logic of its own.
+- **`Api.Tests` shares one host and one Postgres container across the run.** Every test class derives
+  from `ApiTest`, which puts it in `ApiCollection` and resets before each test: Respawn empties every
+  module's tables (not their migration history, not Wolverine's schema), Wolverine's stored messages
+  and the recorded emails are cleared, and the clock goes back to `ApiFactory.Now`. Tests in the
+  collection run one at a time. A class never takes its own `IClassFixture<ApiFactory>`: it would
+  start a second container and skip the reset.
+- **Handler tests (`Api.Tests/Handlers/`) run a handler through Wolverine without HTTP**, with
+  `TrackActivity()`: `InvokeAndWaitAsync<ErrorOr<...>>` for a command, as its endpoint invokes it,
+  `PublishMessageAndWaitAsync` for an integration event. They then check what was stored, sent and
+  handled. They cover what a unit test cannot: the middleware (validation, transaction, Outbox) and
+  the handlers an event reaches in other modules.
+- **Every clock in a test is fixed**: no test reads `DateTime.UtcNow`, `DateTimeOffset.Now` or
+  `DateTime.Today`. Unit tests use a `FakeTimeProvider` at a fixed `Now` (`BookingTestData`);
+  `ApiFactory` replaces the host's `IDateTimeProvider` with one over its `Clock`, which a test may
+  `Advance`. `TimeProvider` itself stays real, so Wolverine's retries and polling keep real time.
 
 ## Later: Api, Application, Core, Infra, Contracts
 

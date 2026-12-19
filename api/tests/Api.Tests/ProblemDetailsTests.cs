@@ -6,14 +6,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace Csiusa.Api.Tests;
 
 // Every error response is a ProblemDetails, even when no endpoint wrote a body.
-public sealed class ProblemDetailsTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class ProblemDetailsTests(ApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task An_unknown_booking_is_a_404_problem()
     {
         var path = $"/bookings/{Guid.NewGuid()}";
 
-        var response = await factory.CreateClient().GetAsync(path);
+        var response = await Factory.CreateClient().GetAsync(path);
 
         await AssertProblem(response, HttpStatusCode.NotFound, path);
     }
@@ -23,7 +23,7 @@ public sealed class ProblemDetailsTests(ApiFactory factory) : IClassFixture<ApiF
     {
         using var body = new StringContent("{ not json", Encoding.UTF8, "application/json");
 
-        var response = await factory.CreateClient().PostAsync("/bookings", body);
+        var response = await Factory.CreateClient().PostAsync("/bookings", body);
 
         await AssertProblem(response, HttpStatusCode.BadRequest, "/bookings");
     }

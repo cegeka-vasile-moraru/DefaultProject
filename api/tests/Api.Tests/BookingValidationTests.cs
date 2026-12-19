@@ -7,18 +7,18 @@ using Wolverine.Tracking;
 
 namespace Csiusa.Api.Tests;
 
-public sealed class BookingValidationTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class BookingValidationTests(ApiFactory factory) : ApiTest(factory)
 {
     [Fact]
     public async Task A_booking_that_ends_before_it_starts_is_rejected_and_publishes_nothing()
     {
-        var client = factory.CreateClient();
-        var startsAt = DateTimeOffset.UtcNow.AddDays(1);
+        var client = Factory.CreateClient();
+        var startsAt = ApiFactory.Now.AddDays(1);
         var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddMinutes(-30));
 
         HttpResponseMessage? response = null;
-        var session = await factory.Services.TrackActivity()
+        var session = await Factory.Services.TrackActivity()
             .Timeout(TimeSpan.FromSeconds(30))
             .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(async _ =>
                 response = await client.PostAsJsonAsync("/bookings", request)));
@@ -39,13 +39,13 @@ public sealed class BookingValidationTests(ApiFactory factory) : IClassFixture<A
     [Fact]
     public async Task A_booking_missing_its_customer_and_specialist_fails_its_validator_and_publishes_nothing()
     {
-        var client = factory.CreateClient();
-        var startsAt = DateTimeOffset.UtcNow.AddDays(1);
+        var client = Factory.CreateClient();
+        var startsAt = ApiFactory.Now.AddDays(1);
         var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.Empty, Guid.Empty, Guid.NewGuid(),
             startsAt, startsAt.AddHours(1));
 
         HttpResponseMessage? response = null;
-        var session = await factory.Services.TrackActivity()
+        var session = await Factory.Services.TrackActivity()
             .Timeout(TimeSpan.FromSeconds(30))
             .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(async _ =>
                 response = await client.PostAsJsonAsync("/bookings", request)));
