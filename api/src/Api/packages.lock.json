@@ -39,6 +39,12 @@
           "Npgsql": "10.0.4"
         }
       },
+      "Scalar.AspNetCore": {
+        "type": "Direct",
+        "requested": "[3.6.0, )",
+        "resolved": "3.6.0",
+        "contentHash": "pgxaNOG0zXCKE7JpyiIAHUkfn/azr1X8WR3dDYMacfEmQvBLoj/+TZAtp2ShiyMMXzGtpuPaRqKVvpl7wc+t5A=="
+      },
       "SonarAnalyzer.CSharp": {
         "type": "Direct",
         "requested": "[10.38.0.16364, )",
@@ -610,6 +616,7 @@
           "Csiusa.Booking.Core": "[1.0.0, )",
           "Csiusa.Http": "[1.0.0, )",
           "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
@@ -717,6 +724,15 @@
         "contentHash": "tIg2/qG9bgBhksejMon7Qm79H6p+pQZms28Z9u7qKaSFLExEzgLiPyYtjb0rn2ENkUHshtuNDYnCfBvSa/EwJA==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "10.0.16"
+        }
+      },
+      "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gNZzHNHjngMvTBlan7PU1IErX05A6R6eucvpbWFl5mzUG6V78oPBs3L81ZQplEoV1UvkObemEgls02IUGuJpUQ==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16"
         }
       },
       "Microsoft.Extensions.Http.Resilience": {

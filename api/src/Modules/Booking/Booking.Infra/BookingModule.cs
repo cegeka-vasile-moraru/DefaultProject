@@ -21,6 +21,9 @@ public static class BookingModule
                 npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", BookingDbContext.Schema)));
         opts.Services.AddScoped<IBookingRepository, BookingRepository>();
 
+        // The module's database, in /health: a CanConnect on BookingDbContext, reported under that name.
+        opts.Services.AddHealthChecks().AddDbContextCheck<BookingDbContext>();
+
         // Message handlers and their validators live in Booking.Core.
         opts.Discovery.IncludeAssembly(typeof(ConfirmBooking).Assembly);
         opts.Services.AddValidatorsFromAssemblyContaining<ConfirmBooking>();

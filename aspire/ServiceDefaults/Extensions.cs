@@ -37,6 +37,12 @@ public static class Extensions
         return builder;
     }
 
+    // What every service exports, besides ASP.NET Core, HttpClient and the runtime:
+    // - Csiusa.*: our own sources and meters (Csiusa.Booking, Csiusa.Api.Migrations), so new ones need no registration.
+    // - Wolverine: a span per handled or sent message, and its message counts and execution times.
+    // - Npgsql: a span per database command (EF Core's and Wolverine's alike), and connection pool and command metrics.
+    private static readonly string[] Sources = ["Csiusa.*", "Wolverine", BackgroundDatabaseSpanFilter.NpgsqlSource];
+
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
         builder.Logging.AddOpenTelemetry(logging =>
@@ -49,9 +55,12 @@ public static class Extensions
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
-                .AddRuntimeInstrumentation())
+                .AddRuntimeInstrumentation()
+                .AddMeter(Sources))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                .AddSource(Sources)
+                .AddProcessor(new BackgroundDatabaseSpanFilter())
                 .AddAspNetCoreInstrumentation(options =>
                     // Exclude health check requests from tracing
                     options.Filter = context =>
@@ -64,6 +73,8 @@ public static class Extensions
         return builder;
     }
 
+    // Logs, traces and metrics all go out over OTLP once OTEL_EXPORTER_OTLP_ENDPOINT is set: the Aspire AppHost
+    // sets it to its dashboard; deployed environments point it at New Relic (ADR-0001). Unset, nothing is exported.
     private static void AddOpenTelemetryExporters(IHostApplicationBuilder builder)
     {
         var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);

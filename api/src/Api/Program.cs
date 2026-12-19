@@ -1,3 +1,4 @@
+using Csiusa.Api;
 using Csiusa.Booking.Infra;
 using Csiusa.Booking.Infra.DAL;
 using Csiusa.Identity.Infra;
@@ -5,7 +6,7 @@ using Csiusa.Operations.Infra;
 using Csiusa.Time;
 using Csiusa.Validation;
 using JasperFx;
-using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Postgresql;
@@ -28,6 +29,13 @@ builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
 var connectionString = builder.Configuration.GetConnectionString("appdb")
     ?? throw new InvalidOperationException("Connection string 'appdb' is missing.");
 
+// On for local dev, tests and docker-compose. Deployed environments should apply migrations
+// as a pipeline step instead (still to decide with the CD pipeline). Before UseWolverine: see DatabaseMigrations.
+if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    builder.Services.AddMigration<BookingDbContext>();
+}
+
 // ADR-0003: Wolverine is both mediator and message bus, on durable local queues with no broker.
 builder.Host.UseWolverine(opts =>
 {
@@ -39,6 +47,16 @@ builder.Host.UseWolverine(opts =>
     // Modular monolith: one message may be handled in several modules, so the Inbox
     // dedupes by message id + destination rather than id alone.
     opts.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
+
+    // Every message logs its start and its success at Information, with its [Audit] members, and every failed
+    // attempt at Error (Wolverine's default). Full: a command an endpoint invokes logs like a queued message does.
+    // Logs are categorized by message type, so one noisy message is quieted in Logging:LogLevel by its full name.
+    opts.Policies.LogMessageStarting(LogLevel.Information);
+    opts.Policies.MessageSuccessLogLevel(LogLevel.Information);
+    opts.InvokeTracing = InvokeTracingMode.Full;
+
+    // Wolverine's every-10-seconds cluster check would be a trace of its own, with nothing to say.
+    opts.Durability.NodeAssignmentHealthCheckTracingEnabled = false;
 
     // ADR-0006: a command's FluentValidation validators run before its handler, and their failures come back
     // to the endpoint as ErrorOr validation errors, like a domain rule's.
@@ -63,15 +81,9 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
+    // Development only: the OpenAPI document (/openapi/v1.json) and Scalar, an API explorer over it (/scalar).
     app.MapOpenApi();
-}
-
-// On for local dev, tests and docker-compose. Deployed environments should apply migrations
-// as a pipeline step instead (still to decide with the CD pipeline).
-if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
-{
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<BookingDbContext>().Database.MigrateAsync();
+    app.MapScalarApiReference();
 }
 
 app.MapDefaultEndpoints();

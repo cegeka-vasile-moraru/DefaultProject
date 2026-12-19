@@ -8,6 +8,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 using Respawn;
 using Respawn.Graph;
 using Testcontainers.PostgreSql;
@@ -31,6 +34,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // The clock handlers read through IDateTimeProvider. Only that is replaced, not TimeProvider: Wolverine's
     // own timers (retries, polling) keep real time.
     public FakeTimeProvider Clock { get; } = new(Now);
+
+    // Metrics are only exported on a flush (MeterProvider.ForceFlush) or every 60 seconds.
+    public ExportedTelemetry Telemetry { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -73,6 +79,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.AddSingleton<IEmailSender>(Emails);
             services.AddSingleton<IDateTimeProvider>(new DateTimeProvider(Clock));
+            services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddInMemoryExporter(Telemetry.Spans));
+            services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddInMemoryExporter(Telemetry.Metrics));
+            services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddInMemoryExporter(Telemetry.Logs));
         });
     }
 

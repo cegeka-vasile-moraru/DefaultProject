@@ -11,13 +11,15 @@ by modules lives in `api/src/BuildingBlocks/`, under **1. BuildingBlocks**.
 | **Operations** | running the business behind the scenes: Notifications (emails, resends, delivery results) and, later, the audit log |
 
 Health checks are not a module's job: `/health` and `/alive` come from ServiceDefaults, and each
-module registers checks for what it owns in `Add<Module>Module`. "Admin" is an audience, not a
+module registers checks for what it owns in `Add<Module>Module`: at least its database
+(`AddDbContextCheck<BookingDbContext>()`, reported under the DbContext's name). "Admin" is an audience, not a
 module: admin-only endpoints sit in the module that owns the data, behind an authorization policy.
 
 `api/tests/Architecture.Tests` checks the rules in this file, in
-[`domain-structure.md`](domain-structure.md) and the catalog in
-[`integration-events.md`](integration-events.md), one test class per section. A change to a rule
-updates its test in the same commit.
+[`domain-structure.md`](domain-structure.md), the catalog in
+[`integration-events.md`](integration-events.md) and the module arrows in
+[`context-map.md`](context-map.md), one test class per section. A change to a rule
+updates its test in the same commit. The system as a whole is drawn in [`c4.md`](c4.md).
 
 ## Today: Core + Infra
 
@@ -115,6 +117,35 @@ api/src/Modules/Booking/
   FluentValidation and ErrorOr. Core references the `FluentValidation` package only, Infra
   `FluentValidation.DependencyInjectionExtensions`.
 
+## Telemetry (ADR-0007)
+
+ServiceDefaults sends logs, traces and metrics over OTLP once `OTEL_EXPORTER_OTLP_ENDPOINT` is set: the
+Aspire AppHost points it at its dashboard, deployed environments at New Relic (ADR-0001). Besides ASP.NET
+Core, HttpClient and the runtime, it exports Wolverine (a span per handled or sent message, message
+counts and durations), Npgsql (a span per SQL command, EF Core's and Wolverine's alike, and pool
+metrics) and every `Csiusa.*` source and meter.
+
+- **Every ActivitySource and Meter in the API is named `Csiusa.<something>`**, or it is never exported.
+- **A module's spans and metrics come from one public static `<Module>Telemetry` class in
+  Core/Application, its ActivitySource and Meter both named `Csiusa.<Module>`, its metrics
+  `csiusa.<module>.<name>`** (`BookingTelemetry`, `csiusa.booking.bookings.confirmed`). Core needs no
+  package for it: `System.Diagnostics` is in the BCL. Its spans are children of Wolverine's span for
+  the message. Tags carry ids and error codes, never personal data; an expected failure (`ErrorOr`) is
+  a tag, not an error status.
+- **Every message logs its start and its success at Information, and each failed attempt at Error**:
+  one Wolverine policy in `Program.cs`, with `InvokeTracing = Full` so a command an endpoint invokes logs
+  like a queued one. A message's `[Audit]` members (ids only) appear in those logs and as span tags.
+  Logs are categorized by message type: quiet a noisy one in `Logging:LogLevel:<message full name>`.
+- **Database work outside any request, message or startup step is not exported.**
+  `BackgroundDatabaseSpanFilter` drops an Npgsql span with no parent: Wolverine polls its tables every
+  few seconds, and each poll would be a trace of its own. Wolverine's cluster health check traces are off.
+- **Startup work is traced.** `AddMigration<TContext>()` applies a module's migrations in a hosted
+  service, as a `migrate <DbContext>` span over its SQL. It is registered after `AddServiceDefaults` and
+  before `UseWolverine`: hosted services start in that order, so tracing is on and no handler runs on an
+  old schema.
+
+`api/tests/Api.Tests/TelemetryTests` checks what the host actually exports, through in-memory exporters.
+
 ## Consistency: transactions inside, events between
 
 - **Inside a module, one use case is one transaction.** The handler makes every change the module
@@ -197,7 +228,7 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
    Infra then references `BuildingBlocks/Http` for `ToProblem()`, and `Riok.Mapperly` (with
    `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map. A Core with command
    validators references `FluentValidation`, and its Infra `FluentValidation.DependencyInjectionExtensions`.
-2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters,
+2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext and its health check, repositories, adapters,
    `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler, and
    `AddValidatorsFromAssemblyContaining` once it has validators) and
    `Map<Module>Module`. Once it has endpoints, add `<Module>.http` beside them, with a request for each.
