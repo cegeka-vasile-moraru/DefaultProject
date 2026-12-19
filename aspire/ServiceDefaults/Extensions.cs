@@ -2,23 +2,24 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace Microsoft.Extensions.Hosting;
+namespace Csiusa.ServiceDefaults;
 
 public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
     private const string AlivenessEndpointPath = "/alive";
 
-    public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    public static void AddServiceDefaults(this IHostApplicationBuilder builder)
     {
-        builder.ConfigureOpenTelemetry();
+        ConfigureOpenTelemetry(builder);
 
-        builder.AddDefaultHealthChecks();
+        AddDefaultHealthChecks(builder);
 
         builder.Services.AddServiceDiscovery();
 
@@ -27,13 +28,11 @@ public static class Extensions
             http.AddStandardResilienceHandler();
             http.AddServiceDiscovery();
         });
-
-        return builder;
     }
 
     private static readonly string[] Sources = ["Csiusa.*", "Wolverine", BackgroundDatabaseSpanFilter.NpgsqlSource];
 
-    public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    private static void ConfigureOpenTelemetry(IHostApplicationBuilder builder)
     {
         builder.Logging.AddOpenTelemetry(logging =>
         {
@@ -55,8 +54,6 @@ public static class Extensions
                 .AddHttpClientInstrumentation());
 
         AddOpenTelemetryExporters(builder);
-
-        return builder;
     }
 
     private static void AddOpenTelemetryExporters(IHostApplicationBuilder builder)
@@ -69,19 +66,17 @@ public static class Extensions
         }
     }
 
-    public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
+    private static void AddDefaultHealthChecks(IHostApplicationBuilder builder)
     {
         builder.Services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
-
-        return builder;
     }
 
-    public static WebApplication MapDefaultEndpoints(this WebApplication app)
+    public static void MapDefaultEndpoints(this WebApplication app)
     {
         if (!app.Environment.IsDevelopment())
         {
-            return app;
+            return;
         }
 
         app.MapHealthChecks(HealthEndpointPath, new HealthCheckOptions
@@ -93,7 +88,5 @@ public static class Extensions
         {
             Predicate = r => r.Tags.Contains("live")
         });
-
-        return app;
     }
 }
