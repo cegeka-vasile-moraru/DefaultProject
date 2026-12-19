@@ -13,6 +13,12 @@
           "Npgsql": "10.0.4"
         }
       },
+      "Riok.Mapperly": {
+        "type": "Direct",
+        "requested": "[4.3.1, )",
+        "resolved": "4.3.1",
+        "contentHash": "oSE+OVLHyiojrws0QVbQaAT2YKsYbyHqJXPdV7EhGseR/dYgeWS2x1T5qY5I4E+RJkJqMSG+FyZOq4SljWgJWQ=="
+      },
       "SonarAnalyzer.CSharp": {
         "type": "Direct",
         "requested": "[10.38.0.16364, )",
@@ -296,7 +302,14 @@
       "Csiusa.Booking.Core": {
         "type": "Project",
         "dependencies": {
-          "Csiusa.IntegrationEvents": "[1.0.0, )"
+          "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "ErrorOr": "[2.1.1, )"
+        }
+      },
+      "Csiusa.Http": {
+        "type": "Project",
+        "dependencies": {
+          "ErrorOr": "[2.1.1, )"
         }
       },
       "Csiusa.IntegrationEvents": {
@@ -304,6 +317,12 @@
         "dependencies": {
           "WolverineFx": "[7.2.0, )"
         }
+      },
+      "ErrorOr": {
+        "type": "CentralTransitive",
+        "requested": "[2.1.1, )",
+        "resolved": "2.1.1",
+        "contentHash": "Y/AhvEZ5DjSi993Db1VrnYpK8YpM4o+tonF4f+AtXDzrIHYvbjWJD7fpip+ugSwW8kMw+XXEnMlJM7E0BKJBWA=="
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

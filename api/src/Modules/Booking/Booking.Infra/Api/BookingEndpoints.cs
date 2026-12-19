@@ -1,6 +1,7 @@
-using Csiusa.Booking.Core.Application;
 using Csiusa.Booking.Core.Domain;
 using Csiusa.Booking.Infra.Contracts;
+using Csiusa.Http;
+using ErrorOr;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -14,16 +15,18 @@ internal static class BookingEndpoints
     {
         var group = app.MapGroup("/bookings").WithTags("Booking");
 
+        // Asking for ErrorOr<Created> makes Wolverine return the handler's result here rather than publish it.
         group.MapPost("/", async (ConfirmBookingRequest request, IMessageBus bus, CancellationToken ct) =>
         {
-            await bus.InvokeAsync(new ConfirmBooking(request.BookingId, request.CustomerId, request.SpecialistId,
-                request.ServiceId, request.StartsAt, request.EndsAt), ct);
-            return Results.Created($"/bookings/{request.BookingId}", new { request.BookingId });
+            var result = await bus.InvokeAsync<ErrorOr<Created>>(request.ToCommand(), ct);
+            return result.Match(
+                _ => Results.Created($"/bookings/{request.BookingId}", new { request.BookingId }),
+                errors => errors.ToProblem());
         });
 
         group.MapGet("/{id:guid}", async (Guid id, IBookingRepository bookings, CancellationToken ct) =>
             await bookings.FindAsync(id, ct) is { } booking
-                ? Results.Ok(BookingResponse.From(booking))
+                ? Results.Ok(booking.ToResponse())
                 : Results.NotFound());
 
         return app;

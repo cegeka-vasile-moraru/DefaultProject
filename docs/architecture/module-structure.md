@@ -11,10 +11,10 @@ Every module has exactly two projects:
 ```
 api/src/Modules/Booking/
 ├── Booking.Core/              Csiusa.Booking.Core: domain and use cases
-│   ├── Domain/                entities, value objects, repository interfaces
+│   ├── Domain/                entities, value objects, repository interfaces, errors (BookingErrors)
 │   └── Application/           commands and their Wolverine handlers (use cases)
 └── Booking.Infra/             Csiusa.Booking.Infra: everything technical
-    ├── Api/                   minimal API endpoints
+    ├── Api/                   minimal API endpoints and their Mapperly mappers (BookingMapper)
     ├── Contracts/             DTOs: API requests and responses
     ├── DAL/                   DbContext, repository implementations, Migrations/
     ├── <Adapter>/             other technical adapters, one folder each (Admin.Infra/Email/)
@@ -31,9 +31,36 @@ api/src/Modules/Booking/
   API host references only the Infra projects and calls `Add<Module>Module` / `Map<Module>Module`.
 - **Endpoints** translate between DTOs and Core: a request DTO becomes a command sent through
   Wolverine's `IMessageBus`; a domain object becomes a response DTO. Domain types never leave
-  the module through the API.
+  the module through the API. The translation is a Mapperly mapper next to the endpoints
+  (below).
 - **Each module owns its data**: its own `DbContext`, its own Postgres schema (`booking`), its own
   migrations in `DAL/Migrations`. Modules never read each other's tables.
+
+## Expected failures and mapping (ADR-0005)
+
+- **Expected failures are values, not exceptions.** A domain method that can fail for a business
+  reason returns `ErrorOr<T>` (`Booking.Confirm` returns `ErrorOr<Booking>`). Its errors are static
+  fields of one `<Aggregate>Errors` class in `Domain/` (`BookingErrors.TimeSlotEndsBeforeStart`), with
+  a stable code such as `Booking.TimeSlot.EndsBeforeStart`. ErrorOr is the one package Core may use
+  besides Wolverine: it is a plain value type, not a technical dependency.
+- **A command handler an endpoint invokes** returns a tuple: the `ErrorOr` result first, then any
+  integration event, `null` on failure. It checks for errors **before** adding anything to a
+  repository: Wolverine calls `SaveChanges` whenever the handler returns, error or not. The
+  endpoint asks for the result with `bus.InvokeAsync<ErrorOr<Created>>(...)`, which makes Wolverine
+  hand it back instead of publishing it, and the `null` event is never sent.
+- **Integration event handlers keep throwing.** Wolverine retries a handler that throws and then
+  dead-letters the message; a returned error would end the message silently.
+- **Endpoints turn errors into HTTP** with `errors.ToProblem()` from `BuildingBlocks/Http`:
+  validation errors become one 400 `ValidationProblem` keyed by error code; otherwise the first
+  other error decides the status (NotFound 404, Conflict 409, Unauthorized 401, Forbidden 403,
+  anything else 500). Unexpected failures (a lost database, a duplicate key at commit) still throw
+  and become a 500.
+- **DTOs are mapped by Mapperly**, a source generator: `[Mapper] internal static partial class
+  <Module>Mapper` in `Infra/Api/`, not in `Contracts/`, because a future Contracts project may not
+  reference Core. Request → command methods use `RequiredMappingStrategy.Source` (every field the
+  API accepts must be used); domain → response methods use `RequiredMappingStrategy.Target` (every
+  field the API promises must be filled). An unmapped member is a build warning, and warnings fail
+  the build. Mapperly stays in Infra: Core builds its integration events by hand.
 
 ## Consistency: transactions inside, events between
 
@@ -91,7 +118,9 @@ Today's flow: `ConfirmBookingHandler` (Booking) stores the Booking and returns `
 
 1. Create `api/src/Modules/<Module>/<Module>.Core` and `<Module>.Infra` with the folders above,
    Infra referencing Core. A Core that publishes or handles integration events references
-   `BuildingBlocks/IntegrationEvents`.
+   `BuildingBlocks/IntegrationEvents`. A Core whose use cases can fail references `ErrorOr`; its
+   Infra then references `BuildingBlocks/Http` for `ToProblem()`, and `Riok.Mapperly` (with
+   `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map.
 2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters, and
    `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler) and
    `Map<Module>Module`.

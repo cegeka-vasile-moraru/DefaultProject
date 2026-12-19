@@ -1,3 +1,5 @@
+using ErrorOr;
+
 namespace Csiusa.Booking.Core.Domain;
 
 // Placeholder shape: the real aggregate boundary is still open
@@ -13,12 +15,12 @@ public sealed class Booking
     public DateTimeOffset StartsAt { get; private set; }
     public DateTimeOffset EndsAt { get; private set; }
 
-    public static Booking Confirm(Guid id, Guid customerId, Guid specialistId, Guid serviceId,
+    public static ErrorOr<Booking> Confirm(Guid id, Guid customerId, Guid specialistId, Guid serviceId,
         DateTimeOffset startsAt, DateTimeOffset endsAt)
     {
         if (endsAt <= startsAt)
         {
-            throw new ArgumentException("A TimeSlot must end after it starts.", nameof(endsAt));
+            return BookingErrors.TimeSlotEndsBeforeStart;
         }
 
         return new Booking

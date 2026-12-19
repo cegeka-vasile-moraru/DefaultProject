@@ -2,6 +2,11 @@
 
   <!-- Domain and use cases. No EF Core, no ASP.NET Core: persistence comes in through interfaces Infra implements. -->
   <ItemGroup>
+    <!-- Expected failures as values (ADR-0005): a plain value type, not a technical dependency. -->
+    <PackageReference Include="ErrorOr" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/IntegrationEvents/IntegrationEvents.csproj" />
   </ItemGroup>
 

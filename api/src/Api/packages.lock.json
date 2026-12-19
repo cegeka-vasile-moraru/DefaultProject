@@ -611,15 +611,23 @@
       "Csiusa.Booking.Core": {
         "type": "Project",
         "dependencies": {
-          "Csiusa.IntegrationEvents": "[1.0.0, )"
+          "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "ErrorOr": "[2.1.1, )"
         }
       },
       "Csiusa.Booking.Infra": {
         "type": "Project",
         "dependencies": {
           "Csiusa.Booking.Core": "[1.0.0, )",
+          "Csiusa.Http": "[1.0.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Http": {
+        "type": "Project",
+        "dependencies": {
+          "ErrorOr": "[2.1.1, )"
         }
       },
       "Csiusa.IntegrationEvents": {
@@ -649,6 +657,12 @@
           "Csiusa.Users.Core": "[1.0.0, )",
           "WolverineFx": "[7.2.0, )"
         }
+      },
+      "ErrorOr": {
+        "type": "CentralTransitive",
+        "requested": "[2.1.1, )",
+        "resolved": "2.1.1",
+        "contentHash": "Y/AhvEZ5DjSi993Db1VrnYpK8YpM4o+tonF4f+AtXDzrIHYvbjWJD7fpip+ugSwW8kMw+XXEnMlJM7E0BKJBWA=="
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",
