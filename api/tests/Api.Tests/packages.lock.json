@@ -35,6 +35,15 @@
           "Microsoft.TestPlatform.TestHost": "17.14.1"
         }
       },
+      "OpenTelemetry.Exporter.InMemory": {
+        "type": "Direct",
+        "requested": "[1.18.0, )",
+        "resolved": "1.18.0",
+        "contentHash": "ZOdDyDwE0cCED5LDicejJZekyO0p7+vsVSnAVa5GdtFg8A/wZyG3pr44Kd/j6nj6NHUQRqXx1DIDXnaPcSVIlg==",
+        "dependencies": {
+          "OpenTelemetry": "1.18.0"
+        }
+      },
       "Respawn": {
         "type": "Direct",
         "requested": "[7.0.0, )",
