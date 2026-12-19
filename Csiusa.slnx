@@ -21,17 +21,17 @@
     <Project Path="api/src/BuildingBlocks/Http/Http.csproj" />
   </Folder>
   <Folder Name="/2. Modules/" />
-  <Folder Name="/2. Modules/Users/">
-    <Project Path="api/src/Modules/Users/Users.Core/Users.Core.csproj" />
-    <Project Path="api/src/Modules/Users/Users.Infra/Users.Infra.csproj" />
+  <Folder Name="/2. Modules/Identity/">
+    <Project Path="api/src/Modules/Identity/Identity.Core/Identity.Core.csproj" />
+    <Project Path="api/src/Modules/Identity/Identity.Infra/Identity.Infra.csproj" />
   </Folder>
   <Folder Name="/2. Modules/Booking/">
     <Project Path="api/src/Modules/Booking/Booking.Core/Booking.Core.csproj" />
     <Project Path="api/src/Modules/Booking/Booking.Infra/Booking.Infra.csproj" />
   </Folder>
-  <Folder Name="/2. Modules/Admin/">
-    <Project Path="api/src/Modules/Admin/Admin.Core/Admin.Core.csproj" />
-    <Project Path="api/src/Modules/Admin/Admin.Infra/Admin.Infra.csproj" />
+  <Folder Name="/2. Modules/Operations/">
+    <Project Path="api/src/Modules/Operations/Operations.Core/Operations.Core.csproj" />
+    <Project Path="api/src/Modules/Operations/Operations.Infra/Operations.Infra.csproj" />
   </Folder>
   <Folder Name="/3. Hosts/">
     <Project Path="aspire/AppHost/AppHost.csproj" />

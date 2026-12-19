@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Admin.Core/Admin.Core.csproj" />
+    <ProjectReference Include="../Identity.Core/Identity.Core.csproj" />
   </ItemGroup>
 
 </Project>

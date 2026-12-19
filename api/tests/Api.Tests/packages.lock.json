@@ -1090,27 +1090,13 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "Csiusa.Admin.Core": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.IntegrationEvents": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
-        }
-      },
-      "Csiusa.Admin.Infra": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.Admin.Core": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
-        }
-      },
       "Csiusa.Api": {
         "type": "Project",
         "dependencies": {
-          "Csiusa.Admin.Infra": "[1.0.0, )",
           "Csiusa.Booking.Infra": "[1.0.0, )",
+          "Csiusa.Identity.Infra": "[1.0.0, )",
+          "Csiusa.Operations.Infra": "[1.0.0, )",
           "Csiusa.ServiceDefaults": "[1.0.0, )",
-          "Csiusa.Users.Infra": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx": "[7.2.0, )",
@@ -1141,9 +1127,33 @@
           "ErrorOr": "[2.1.1, )"
         }
       },
+      "Csiusa.Identity.Core": {
+        "type": "Project"
+      },
+      "Csiusa.Identity.Infra": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Identity.Core": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
       "Csiusa.IntegrationEvents": {
         "type": "Project",
         "dependencies": {
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Operations.Core": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Operations.Infra": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Operations.Core": "[1.0.0, )",
           "WolverineFx": "[7.2.0, )"
         }
       },
@@ -1157,16 +1167,6 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.18.0, )"
-        }
-      },
-      "Csiusa.Users.Core": {
-        "type": "Project"
-      },
-      "Csiusa.Users.Infra": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.Users.Core": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
         }
       },
       "ErrorOr": {

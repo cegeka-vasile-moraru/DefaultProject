@@ -1,7 +1,7 @@
-using Csiusa.Admin.Infra;
 using Csiusa.Booking.Infra;
 using Csiusa.Booking.Infra.DAL;
-using Csiusa.Users.Infra;
+using Csiusa.Identity.Infra;
+using Csiusa.Operations.Infra;
 using JasperFx;
 using Microsoft.EntityFrameworkCore;
 using Wolverine;
@@ -28,9 +28,9 @@ builder.Host.UseWolverine(opts =>
     // dedupes by message id + destination rather than id alone.
     opts.Durability.MessageIdentity = MessageIdentity.IdAndDestination;
 
-    opts.AddUsersModule();
+    opts.AddIdentityModule();
     opts.AddBookingModule(connectionString);
-    opts.AddAdminModule();
+    opts.AddOperationsModule();
 });
 
 var app = builder.Build();
@@ -49,8 +49,8 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
 }
 
 app.MapDefaultEndpoints();
-app.MapUsersModule();
+app.MapIdentityModule();
 app.MapBookingModule();
-app.MapAdminModule();
+app.MapOperationsModule();
 
 return await app.RunJasperFxCommands(args);

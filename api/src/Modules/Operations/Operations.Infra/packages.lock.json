@@ -95,16 +95,16 @@
         "resolved": "7.2.0",
         "contentHash": "VTWqTfwp49nY1K0aqXwVXN/oook1HQUBcQ4T9+GTwOAx+1KOD3pVwzQuvJriQ3hYFyMNgZBaopwWg3tkaACrag=="
       },
-      "Csiusa.Admin.Core": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.IntegrationEvents": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
-        }
-      },
       "Csiusa.IntegrationEvents": {
         "type": "Project",
         "dependencies": {
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Operations.Core": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.IntegrationEvents": "[1.0.0, )",
           "WolverineFx": "[7.2.0, )"
         }
       }

@@ -1,7 +1,7 @@
-using Csiusa.Admin.Core.Application;
+using Csiusa.Operations.Core.Application;
 using Microsoft.Extensions.Logging;
 
-namespace Csiusa.Admin.Infra.Email;
+namespace Csiusa.Operations.Infra.Email;
 
 // Stand-in until an email provider is chosen: logs the email instead of sending it.
 public sealed partial class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : IEmailSender

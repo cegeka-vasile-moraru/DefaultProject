@@ -18,9 +18,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\aspire\ServiceDefaults\ServiceDefaults.csproj" />
-    <ProjectReference Include="..\Modules\Users\Users.Infra\Users.Infra.csproj" />
+    <ProjectReference Include="..\Modules\Identity\Identity.Infra\Identity.Infra.csproj" />
     <ProjectReference Include="..\Modules\Booking\Booking.Infra\Booking.Infra.csproj" />
-    <ProjectReference Include="..\Modules\Admin\Admin.Infra\Admin.Infra.csproj" />
+    <ProjectReference Include="..\Modules\Operations\Operations.Infra\Operations.Infra.csproj" />
   </ItemGroup>
 
 </Project>

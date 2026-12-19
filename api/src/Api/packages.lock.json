@@ -594,20 +594,6 @@
           "WolverineFx": "7.2.0"
         }
       },
-      "Csiusa.Admin.Core": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.IntegrationEvents": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
-        }
-      },
-      "Csiusa.Admin.Infra": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.Admin.Core": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
-        }
-      },
       "Csiusa.Booking.Core": {
         "type": "Project",
         "dependencies": {
@@ -630,9 +616,33 @@
           "ErrorOr": "[2.1.1, )"
         }
       },
+      "Csiusa.Identity.Core": {
+        "type": "Project"
+      },
+      "Csiusa.Identity.Infra": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Identity.Core": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
       "Csiusa.IntegrationEvents": {
         "type": "Project",
         "dependencies": {
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Operations.Core": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.IntegrationEvents": "[1.0.0, )",
+          "WolverineFx": "[7.2.0, )"
+        }
+      },
+      "Csiusa.Operations.Infra": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.Operations.Core": "[1.0.0, )",
           "WolverineFx": "[7.2.0, )"
         }
       },
@@ -646,16 +656,6 @@
           "OpenTelemetry.Instrumentation.AspNetCore": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Http": "[1.18.0, )",
           "OpenTelemetry.Instrumentation.Runtime": "[1.18.0, )"
-        }
-      },
-      "Csiusa.Users.Core": {
-        "type": "Project"
-      },
-      "Csiusa.Users.Infra": {
-        "type": "Project",
-        "dependencies": {
-          "Csiusa.Users.Core": "[1.0.0, )",
-          "WolverineFx": "[7.2.0, )"
         }
       },
       "ErrorOr": {

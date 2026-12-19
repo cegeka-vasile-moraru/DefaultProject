@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Csiusa.Admin.Core.Application;
+using Csiusa.Operations.Core.Application;
 using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;

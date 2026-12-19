@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Users.Core/Users.Core.csproj" />
+    <ProjectReference Include="../Operations.Core/Operations.Core.csproj" />
   </ItemGroup>
 
 </Project>

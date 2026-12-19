@@ -54,8 +54,8 @@ public sealed class BookingFlowTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Theory]
-    [InlineData("/users")]
-    [InlineData("/admin")]
+    [InlineData("/identity")]
+    [InlineData("/operations")]
     [InlineData("/health")]
     public async Task Module_and_health_endpoints_respond(string path)
     {

@@ -1,8 +1,18 @@
 # Module structure
 
-The API (`api/src/Api`) is a modular monolith. Each module (Users, Booking, Admin) is a
+The API (`api/src/Api`) is a modular monolith. Each module (Identity, Booking, Operations) is a
 folder under `api/src/Modules/` and a matching solution folder under **2. Modules**. Code shared
 by modules lives in `api/src/BuildingBlocks/`, under **1. BuildingBlocks**.
+
+| Module | Owns |
+|---|---|
+| **Identity** | accounts of everyone who signs in (Customers, Specialists, Workshop staff) |
+| **Booking** | Bookings and the TimeSlots they take |
+| **Operations** | running the business behind the scenes: Notifications (emails, resends, delivery results) and, later, the audit log |
+
+Health checks are not a module's job: `/health` and `/alive` come from ServiceDefaults, and each
+module registers checks for what it owns in `Add<Module>Module`. "Admin" is an audience, not a
+module: admin-only endpoints sit in the module that owns the data, behind an authorization policy.
 
 ## Today: Core + Infra
 
@@ -17,7 +27,7 @@ api/src/Modules/Booking/
     ├── Api/                   minimal API endpoints and their Mapperly mappers (BookingMapper)
     ├── Contracts/             DTOs: API requests and responses
     ├── DAL/                   DbContext, repository implementations, Migrations/
-    ├── <Adapter>/             other technical adapters, one folder each (Admin.Infra/Email/)
+    ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
     └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's entry points
 ```
 
@@ -95,13 +105,13 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
   or renaming the type never strands messages in flight.
 - **Events are facts in the past tense** (`BookingConfirmed`), carrying ids and the values a
   consumer needs, never domain objects.
-- **The consumer's handler lives in its own Core** (`Admin.Core/Application`). Its error policy sits
+- **The consumer's handler lives in its own Core** (`Operations.Core/Application`). Its error policy sits
   next to it, in a static `Configure(HandlerChain chain)`: retry with cooldowns, then the dead-letter
   table. Outside effects such as email can repeat after a crash mid-send; design them to tolerate a
   duplicate.
 
 Today's flow: `ConfirmBookingHandler` (Booking) stores the Booking and returns `BookingConfirmed`;
-`SendBookingConfirmationEmailHandler` (Admin) sends the confirmation email.
+`SendBookingConfirmationEmailHandler` (Operations) sends the confirmation email.
 
 ## Names
 
