@@ -533,10 +533,21 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.12"
         }
       },
+      "Microsoft.Extensions.Diagnostics.HealthChecks": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "gaCTgRsUgbhv6pyeKUMUj0Xh2fblIlb1ClJa9ZGX6/R1R5/uouS+6TK5LGilyCpwKfHsQKNE//kS3FcFQOhY+g==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        }
+      },
       "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "jAhZbzDa117otUBMuQQ6JzSfuDbBBrfOs5jw5l7l9hKpzt+LjYKVjSauXG2yV9u7BqUSLUtKLwcerDQDeQ+0Xw=="
+        "resolved": "10.0.16",
+        "contentHash": "d+aFcFS/QAa+FQO/5VX/uTl31qmYvR1kV7M+5+30pnB3jen+YgY2C3gEDWJiv8Yh9duEkPeAiP4Adq2mGU3UyQ=="
       },
       "Microsoft.Extensions.Features": {
         "type": "Transitive",
@@ -1113,6 +1124,7 @@
           "Csiusa.Validation": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Scalar.AspNetCore": "[3.6.0, )",
           "WolverineFx": "[7.2.0, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )",
           "WolverineFx.Postgresql": "[7.2.0, )",
@@ -1135,6 +1147,7 @@
           "Csiusa.Booking.Core": "[1.0.0, )",
           "Csiusa.Http": "[1.0.0, )",
           "FluentValidation.DependencyInjectionExtensions": "[12.2.0, )",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
         }
@@ -1279,6 +1292,17 @@
           "Microsoft.Extensions.Logging": "10.0.16"
         }
       },
+      "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "gNZzHNHjngMvTBlan7PU1IErX05A6R6eucvpbWFl5mzUG6V78oPBs3L81ZQplEoV1UvkObemEgls02IUGuJpUQ==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16",
+          "Microsoft.Extensions.Diagnostics.HealthChecks": "10.0.16",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.Abstractions": "10.0.16"
+        }
+      },
       "Microsoft.Extensions.Http.Resilience": {
         "type": "CentralTransitive",
         "requested": "[10.10.0, )",
@@ -1358,6 +1382,12 @@
         "dependencies": {
           "OpenTelemetry.Api": "[1.18.0, 2.0.0)"
         }
+      },
+      "Scalar.AspNetCore": {
+        "type": "CentralTransitive",
+        "requested": "[3.6.0, )",
+        "resolved": "3.6.0",
+        "contentHash": "pgxaNOG0zXCKE7JpyiIAHUkfn/azr1X8WR3dDYMacfEmQvBLoj/+TZAtp2ShiyMMXzGtpuPaRqKVvpl7wc+t5A=="
       },
       "WolverineFx": {
         "type": "CentralTransitive",

@@ -11,13 +11,15 @@ by modules lives in `api/src/BuildingBlocks/`, under **1. BuildingBlocks**.
 | **Operations** | running the business behind the scenes: Notifications (emails, resends, delivery results) and, later, the audit log |
 
 Health checks are not a module's job: `/health` and `/alive` come from ServiceDefaults, and each
-module registers checks for what it owns in `Add<Module>Module`. "Admin" is an audience, not a
+module registers checks for what it owns in `Add<Module>Module`: at least its database
+(`AddDbContextCheck<BookingDbContext>()`, reported under the DbContext's name). "Admin" is an audience, not a
 module: admin-only endpoints sit in the module that owns the data, behind an authorization policy.
 
 `api/tests/Architecture.Tests` checks the rules in this file, in
-[`domain-structure.md`](domain-structure.md) and the catalog in
-[`integration-events.md`](integration-events.md), one test class per section. A change to a rule
-updates its test in the same commit.
+[`domain-structure.md`](domain-structure.md), the catalog in
+[`integration-events.md`](integration-events.md) and the module arrows in
+[`context-map.md`](context-map.md), one test class per section. A change to a rule
+updates its test in the same commit. The system as a whole is drawn in [`c4.md`](c4.md).
 
 ## Today: Core + Infra
 
@@ -197,7 +199,7 @@ api/src/BuildingBlocks/IntegrationEvents/      Csiusa.IntegrationEvents
    Infra then references `BuildingBlocks/Http` for `ToProblem()`, and `Riok.Mapperly` (with
    `ExcludeAssets="runtime" PrivateAssets="all"`) once it has DTOs to map. A Core with command
    validators references `FluentValidation`, and its Infra `FluentValidation.DependencyInjectionExtensions`.
-2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext, repositories, adapters,
+2. Add `<Module>Module.cs` to Infra with `Add<Module>Module` (DbContext and its health check, repositories, adapters,
    `opts.Discovery.IncludeAssembly` for the Core assembly once it has a handler, and
    `AddValidatorsFromAssemblyContaining` once it has validators) and
    `Map<Module>Module`. Once it has endpoints, add `<Module>.http` beside them, with a request for each.

@@ -6,6 +6,7 @@ using Csiusa.Time;
 using Csiusa.Validation;
 using JasperFx;
 using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 using Wolverine.Postgresql;
@@ -63,7 +64,9 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
+    // Development only: the OpenAPI document (/openapi/v1.json) and Scalar, an API explorer over it (/scalar).
     app.MapOpenApi();
+    app.MapScalarApiReference();
 }
 
 // On for local dev, tests and docker-compose. Deployed environments should apply migrations
