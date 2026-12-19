@@ -1,22 +1,18 @@
-using Csiusa.Time;
 using Scalar.AspNetCore;
 
 namespace Csiusa.Api;
 
-internal static class ApiHosting
+internal static class HttpHosting
 {
-    public static void AddApi(this WebApplicationBuilder builder)
+    public static void AddHttp(this WebApplicationBuilder builder)
     {
         builder.Services.AddOpenApi();
 
         builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
             context.ProblemDetails.Instance ??= context.HttpContext.Request.Path);
-
-        builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
     }
 
-    public static void UseApi(this WebApplication app)
+    public static void UseHttp(this WebApplication app)
     {
         app.UseExceptionHandler(new ExceptionHandlerOptions
         {

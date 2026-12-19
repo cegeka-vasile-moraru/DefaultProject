@@ -15,7 +15,7 @@ namespace Csiusa.Architecture.Tests;
 //   published as an ordinary message nobody handles, and an expected failure vanishes with no log, no retry and no
 //   dead letter. A command that runs asynchronously throws on failure instead, like an integration event handler.
 // - Endpoints turn errors into HTTP with errors.ToProblem() (BuildingBlocks/Http), and never build an error body by
-//   hand: every error response is a ProblemDetails (RFC 9457), set up once in the host's AddApi (ApiHosting.cs).
+//   hand: every error response is a ProblemDetails (RFC 9457), set up once in the host's AddHttp (HttpHosting.cs).
 // - Mappers sit in Infra/Api, not in Contracts/, because a future Contracts project may not reference Core
 //   (ADR-0008). Mapperly stays in Infra: Core builds its integration events by hand.
 public sealed partial class ExpectedFailureTests

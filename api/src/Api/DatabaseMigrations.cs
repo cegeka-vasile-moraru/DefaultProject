@@ -12,6 +12,23 @@ internal static class DatabaseMigrations
 
     internal static readonly ActivitySource ActivitySource = new(ActivitySourceName);
 
+    // Returns the connection string of the database the modules and Wolverine share. migrateOnStartup registers each
+    // module's DbContext migrations (AddMigration<TContext>), only when Database:MigrateOnStartup is on: local dev,
+    // tests and docker-compose. Deployed environments should apply migrations as a pipeline step instead (still to
+    // decide with the CD pipeline). Call it before AddMessaging, which calls UseWolverine.
+    public static string AddDatabase(this WebApplicationBuilder builder, Action<IServiceCollection> migrateOnStartup)
+    {
+        var connectionString = builder.Configuration.GetConnectionString("appdb")
+            ?? throw new InvalidOperationException("Connection string 'appdb' is missing.");
+
+        if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+        {
+            migrateOnStartup(builder.Services);
+        }
+
+        return connectionString;
+    }
+
     public static IServiceCollection AddMigration<TContext>(this IServiceCollection services) where TContext : DbContext =>
         services.AddHostedService(provider => new MigrationHostedService<TContext>(
             provider.GetRequiredService<IServiceScopeFactory>(),

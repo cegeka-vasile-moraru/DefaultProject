@@ -9,9 +9,10 @@ using JasperFx;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddApi();
+builder.AddHttp();
+builder.AddClock();
 
-var connectionString = builder.AddDatabase(addMigrations: services => services.AddMigration<BookingDbContext>());
+var connectionString = builder.AddDatabase(migrateOnStartup: services => services.AddMigration<BookingDbContext>());
 
 builder.AddMessaging(connectionString, addModules: opts =>
 {
@@ -22,7 +23,7 @@ builder.AddMessaging(connectionString, addModules: opts =>
 
 var app = builder.Build();
 
-app.UseApi();
+app.UseHttp();
 app.MapDefaultEndpoints();
 app.MapIdentityModule();
 app.MapBookingModule();
