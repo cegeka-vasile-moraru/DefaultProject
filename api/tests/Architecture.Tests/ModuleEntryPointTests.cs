@@ -1,0 +1,70 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Routing;
+using Wolverine;
+
+namespace Csiusa.Architecture.Tests;
+
+// module-structure.md, "Adding a module": a module plugs into the host through two methods of one class.
+//   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module.
+//   3. Reference the Infra project from api/src/Api, and call both methods in Program.cs.
+public sealed class ModuleEntryPointTests
+{
+    public static TheoryData<string> Modules => Codebase.ModuleNames;
+
+    public static TheoryData<string> ModulesWithHandlers =>
+        new(Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.IsHandler())).Select(module => module.Name));
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Infra_has_a_public_static_Module_class_with_Add_and_Map_extension_methods(string module)
+    {
+        var entry = Codebase.Module(module).Infra.GetType($"Csiusa.{module}.Infra.{module}Module");
+
+        Assert.NotNull(entry);
+        Assert.True(entry.IsPublic && entry.IsStaticClass(), $"{entry} is not a public static class");
+        AssertExtendsAndReturns(entry, $"Add{module}Module", typeof(WolverineOptions));
+        AssertExtendsAndReturns(entry, $"Map{module}Module", typeof(IEndpointRouteBuilder));
+    }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void The_host_calls_the_module_s_Add_and_Map_in_Program_cs(string module)
+    {
+        var program = File.ReadAllText(Path.Combine(Codebase.Src, "Api", "Program.cs"));
+
+        Assert.Contains($".Add{module}Module(", program, StringComparison.Ordinal);
+        Assert.Contains($".Map{module}Module(", program, StringComparison.Ordinal);
+    }
+
+    // "opts.Discovery.IncludeAssembly for the Core assembly once it has a handler": Wolverine scans only the
+    // assemblies it is given, and an integration event no handler is found for is dropped without an error.
+    [Theory]
+    [MemberData(nameof(ModulesWithHandlers))]
+    public async Task A_module_whose_Core_has_handlers_adds_Core_to_Wolverine_discovery(string module)
+    {
+        await using var options = new WolverineOptions();
+        var add = Codebase.Module(module).Infra.GetType($"Csiusa.{module}.Infra.{module}Module")!.GetMethod($"Add{module}Module")!;
+
+        add.Invoke(null, [options, .. add.GetParameters().Skip(1).Select(RegistrationOnlyArgument)]);
+
+        Assert.Contains(Codebase.Module(module).Core, options.Assemblies);
+    }
+
+    // Both methods extend the builder they configure and return it, so the host can chain them.
+    private static void AssertExtendsAndReturns(Type entry, string name, Type builder)
+    {
+        var method = entry.GetMethod(name, BindingFlags.Public | BindingFlags.Static);
+
+        Assert.NotNull(method);
+        Assert.True(method.IsDefined(typeof(ExtensionAttribute), inherit: false), $"{name} is not an extension method");
+        Assert.Equal(builder, method.GetParameters()[0].ParameterType);
+        Assert.Equal(builder, method.ReturnType);
+    }
+
+    // Registering services opens no connection, so a placeholder connection string is enough.
+    private static object RegistrationOnlyArgument(ParameterInfo parameter) =>
+        parameter.ParameterType == typeof(string)
+            ? "Host=registration-only"
+            : throw new NotSupportedException($"No placeholder for {parameter.Name} ({parameter.ParameterType}).");
+}

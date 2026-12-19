@@ -1,0 +1,124 @@
+namespace Csiusa.Architecture.Tests;
+
+// module-structure.md, "Today: Core + Infra" and "Adding a module": which way dependencies point.
+// The .csproj files say what a project may reference; the compiled assemblies show what its code
+// actually uses, including types that arrive through another package.
+public sealed class DependencyTests
+{
+    // "Core holds the business logic: no EF Core, no ASP.NET Core." Mapperly and BuildingBlocks/Http stay in Infra.
+    private static readonly string[] TechnicalAssemblies =
+        ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Riok.Mapperly", "Csiusa.Http"];
+
+    // "It may use Wolverine"; "ErrorOr is the one package Core may use besides Wolverine".
+    private static readonly string[] CorePackages = ["WolverineFx", "ErrorOr"];
+
+    public static TheoryData<string> Modules => Codebase.ModuleNames;
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Infra_references_its_own_Core(string module) =>
+        Assert.Contains($"{module}.Core", Codebase.Project($"{module}.Infra").ProjectReferences);
+
+    // "A Core that publishes or handles integration events references BuildingBlocks/IntegrationEvents."
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Core_references_no_project_but_IntegrationEvents(string module) =>
+        Assert.All(Codebase.Project($"{module}.Core").ProjectReferences, reference => Assert.Equal("IntegrationEvents", reference));
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Core_references_no_package_but_Wolverine_and_ErrorOr_and_no_ASP_NET_Core(string module)
+    {
+        var core = Codebase.Project($"{module}.Core");
+
+        Assert.Empty(core.Packages.Except(CorePackages, StringComparer.Ordinal));
+        Assert.Empty(core.FrameworkReferences);
+    }
+
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Core_code_uses_no_EF_Core_ASP_NET_Core_Npgsql_Mapperly_or_Http(string module)
+    {
+        var used = Codebase.Module(module).Core.GetReferencedAssemblies()
+            .Select(assembly => assembly.Name ?? "")
+            .Where(name => TechnicalAssemblies.Any(technical => name.StartsWith(technical, StringComparison.Ordinal)));
+
+        Assert.Empty(used);
+    }
+
+    // Modules talk through integration events only (and, later, through each other's Contracts).
+    [Fact]
+    public void No_module_project_references_another_module()
+    {
+        var crossings = Codebase.Modules.SelectMany(module =>
+            new[] { $"{module.Name}.Core", $"{module.Name}.Infra" }.SelectMany(project => Codebase.Project(project)
+                .ProjectReferences
+                .Where(reference => IsInAnotherModule(reference, module))
+                .Select(reference => $"{project} -> {reference}")));
+
+        Assert.Empty(crossings);
+    }
+
+    [Fact]
+    public void No_module_s_code_uses_another_module()
+    {
+        var crossings = Codebase.Modules.SelectMany(module =>
+            new[] { module.Core, module.Infra }.SelectMany(assembly => assembly.GetReferencedAssemblies()
+                .Where(reference => IsInAnotherModule(reference.Name ?? "", module))
+                .Select(reference => $"{assembly.GetName().Name} -> {reference.Name}")));
+
+        Assert.Empty(crossings);
+    }
+
+    // "The API host references only the Infra projects": every one of them, and no Core.
+    [Fact]
+    public void The_API_host_references_every_module_s_Infra_and_no_Core()
+    {
+        var moduleReferences = Codebase.Project("Api").ProjectReferences
+            .Where(reference => Codebase.Modules.Any(module => reference.StartsWith($"{module.Name}.", StringComparison.Ordinal)))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(Codebase.Modules.Select(module => $"{module.Name}.Infra"), moduleReferences);
+    }
+
+    [Fact]
+    public void The_API_host_s_code_uses_no_module_s_Core()
+    {
+        var cores = Codebase.Modules.Select(module => module.Core.GetName().Name);
+        var used = Codebase.Host.GetReferencedAssemblies().Select(assembly => assembly.Name).Intersect(cores);
+
+        Assert.Empty(used);
+    }
+
+    // "Only integration event records belong in this project": Wolverine gives them [MessageIdentity], nothing else is needed.
+    [Fact]
+    public void IntegrationEvents_references_nothing_but_Wolverine()
+    {
+        var project = Codebase.Project("IntegrationEvents");
+
+        Assert.Empty(project.ProjectReferences);
+        Assert.Equal("WolverineFx", Assert.Single(project.Packages));
+        Assert.Empty(project.FrameworkReferences);
+    }
+
+    // "Riok.Mapperly (with ExcludeAssets="runtime" PrivateAssets="all")": a source generator, absent at run
+    // time and never passed on. "Mapperly stays in Infra."
+    [Fact]
+    public void Mapperly_is_a_build_time_only_package_of_module_Infra_projects()
+    {
+        var misused = Codebase.Projects.SelectMany(project => project.PackageReferences
+            .Where(reference => (string?)reference.Attribute("Include") == "Riok.Mapperly")
+            .Where(reference => !project.Name.EndsWith(".Infra", StringComparison.Ordinal)
+                || ProjectFile.Setting(reference, "ExcludeAssets") != "runtime"
+                || ProjectFile.Setting(reference, "PrivateAssets") != "all")
+            .Select(_ => project.Name));
+
+        Assert.Empty(misused);
+    }
+
+    // Projects are named <Module>.Core and <Module>.Infra; their assemblies Csiusa.<Module>.Core and Csiusa.<Module>.Infra.
+    private static bool IsInAnotherModule(string name, AppModule module) =>
+        Codebase.Modules.Any(other => other.Name != module.Name
+            && (name.StartsWith($"{other.Name}.", StringComparison.Ordinal)
+                || name.StartsWith($"Csiusa.{other.Name}.", StringComparison.Ordinal)));
+}

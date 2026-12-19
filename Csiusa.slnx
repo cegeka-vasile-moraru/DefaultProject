@@ -41,5 +41,6 @@
   </Folder>
   <Folder Name="/4. Tests/">
     <Project Path="api/tests/Api.Tests/Api.Tests.csproj" />
+    <Project Path="api/tests/Architecture.Tests/Architecture.Tests.csproj" />
   </Folder>
 </Solution>

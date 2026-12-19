@@ -14,6 +14,10 @@ Health checks are not a module's job: `/health` and `/alive` come from ServiceDe
 module registers checks for what it owns in `Add<Module>Module`. "Admin" is an audience, not a
 module: admin-only endpoints sit in the module that owns the data, behind an authorization policy.
 
+`api/tests/Architecture.Tests` checks the rules in this file and the catalog in
+[`integration-events.md`](integration-events.md), one test class per section. A change to a rule
+updates its test in the same commit.
+
 ## Today: Core + Infra
 
 Every module has exactly two projects:
