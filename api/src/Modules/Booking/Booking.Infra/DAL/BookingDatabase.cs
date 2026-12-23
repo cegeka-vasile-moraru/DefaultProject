@@ -14,9 +14,9 @@ internal static class BookingDatabase
         services.AddDbContextWithWolverineIntegration<BookingDbContext>(o =>
             o.UseNpgsql(connectionString,
                 npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", BookingDbContext.Schema)));
+
         services.AddMigration<BookingDbContext>();
 
-        // The module's database, in /health: a CanConnect on BookingDbContext, reported under that name.
         services.AddHealthChecks().AddDbContextCheck<BookingDbContext>();
 
         services.AddScoped<IBookingRepository, BookingRepository>();

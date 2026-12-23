@@ -4,15 +4,9 @@ namespace Csiusa.DomainModel;
 // (a TimeSlot's start and end). Not used yet.
 public abstract class ValueObject
 {
-    public override bool Equals(object? obj)
-    {
-        if (obj is null || obj.GetType() != GetType())
-        {
-            return false;
-        }
-
-        return ((ValueObject)obj).GetEqualityComponents().SequenceEqual(GetEqualityComponents());
-    }
+    public override bool Equals(object? obj) =>
+        obj is not null && obj.GetType() == GetType()
+                        && ((ValueObject)obj).GetEqualityComponents().SequenceEqual(GetEqualityComponents());
 
     public override int GetHashCode()
     {
@@ -25,6 +19,5 @@ public abstract class ValueObject
         return hash.ToHashCode();
     }
 
-    // The values that make two instances equal, always in the same order.
     protected abstract IEnumerable<object?> GetEqualityComponents();
 }

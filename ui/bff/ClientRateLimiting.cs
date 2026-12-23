@@ -4,9 +4,6 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Csiusa.Bff;
 
-// The global rate limit. The BFF is the only public entry point (the API sits behind it and sees one
-// caller, the BFF), so this is the one place that sees each client. Every request counts against its
-// client IP's fixed window: static files, /api/config and everything proxied to the API.
 internal static class ClientRateLimiting
 {
     public static IServiceCollection AddClientRateLimiting(this IServiceCollection services, IConfiguration configuration)
@@ -43,7 +40,6 @@ internal static class ClientRateLimiting
     }
 }
 
-// appsettings.json, "RateLimiting": how many requests one client IP may make per window.
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
     Justification = "Created by the configuration binder.")]
 internal sealed class ClientRateLimits

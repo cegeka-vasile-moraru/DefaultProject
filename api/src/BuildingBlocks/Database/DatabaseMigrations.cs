@@ -13,7 +13,6 @@ public static class DatabaseMigrations
 {
     internal static readonly ActivitySource ActivitySource = new("Csiusa.Api.Migrations");
 
-    // A module calls this once for every DbContext it owns.
     public static IServiceCollection AddMigration<TContext>(this IServiceCollection services) where TContext : DbContext =>
         services.AddHostedService(provider => new MigrationHostedService<TContext>(
             provider.GetRequiredService<IServiceScopeFactory>(),
