@@ -6,6 +6,7 @@
     <File Path=".gitignore" />
     <File Path=".github/workflows/ci.yml" />
     <File Path="AGENTS.md" />
+    <File Path="CODING_STANDARDS.md" />
     <File Path="GLOSSARY.md" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
@@ -14,6 +15,7 @@
     <File Path="global.json" />
     <File Path="README.md" />
     <File Path="scripts/dotnet-ci.sh" />
+    <File Path="scripts/web-ci.sh" />
     <File Path="api/Api.Dockerfile" />
     <File Path="ui/Bff.Dockerfile" />
   </Folder>

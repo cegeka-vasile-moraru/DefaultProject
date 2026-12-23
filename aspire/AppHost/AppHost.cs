@@ -1,15 +1,17 @@
 using System.Globalization;
+using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.Configuration;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The end-to-end tests start this AppHost too (ui/tests/EndToEnd.Tests). They pass
-// Postgres:DataVolume=false, so a test run never writes to the dev database's volume, and a free
+// Postgres:DataVolume=false to use a disposable database separate from local development, and a free
 // Web:Port, so they don't collide with a dev session already on 4200.
 var postgres = builder.AddPostgres("postgres");
 if (builder.Configuration.GetValue("Postgres:DataVolume", defaultValue: true))
 {
-    postgres.WithDataVolume();
+    postgres.WithDataVolume()
+        .WithLifetime(ContainerLifetime.Persistent);
 }
 
 var appdb = postgres.AddDatabase("appdb");

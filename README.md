@@ -14,8 +14,8 @@ Angular app behind a BFF.
 | `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Needs Docker, Node and the [Aspire CLI](https://aspire.dev). |
 | `scripts/dotnet-ci.sh` | The .NET checks exactly as CI runs them: locked restore, format, build, tests, EF model. Needs Docker. |
 | `scripts/e2e.sh` | The browser end-to-end tests: Playwright's Chromium drives the Angular app on the stack the AppHost starts. Needs what the AppHost needs. |
-| `npm run lint`, `npm run format:check`, `npm run build`, `npm test` (in `ui/web`) | The Angular checks CI runs: ESLint (angular-eslint and typescript-eslint, template accessibility included), Prettier, the build, Vitest. `npm run lint -- --fix` and `npm run format` fix what they can. |
-| `git config core.hooksPath .githooks` | Once per clone: turns on the pre-push hook, which checks the .NET format and the code rules before each `git push`. |
+| `scripts/web-ci.sh` | The Angular checks exactly as CI runs them: ESLint (angular-eslint and typescript-eslint, template accessibility included), Prettier, the build, Vitest. Needs Node. In `ui/web`, `npm run lint -- --fix` and `npm run format` fix what they can. |
+| `git config core.hooksPath .githooks` | Once per clone: turns on the pre-push hook, which checks the .NET format, the code rules, and the web lint and format before each `git push`. |
 
 ## Architecture
 

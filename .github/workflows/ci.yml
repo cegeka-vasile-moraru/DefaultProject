@@ -3,10 +3,9 @@
 # "Decide CD/deploy pipeline".
 name: CI
 
+# Every push to any branch, so work is checked before it has a pull request. A pull request shows its branch's run.
 on:
   push:
-    branches: [master]
-  pull_request:
 
 permissions:
   contents: read
@@ -53,9 +52,6 @@ jobs:
   web:
     name: Angular build & test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ui/web
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -63,15 +59,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: ui/web/package-lock.json
-      - run: npm ci
-      # ESLint (angular-eslint + typescript-eslint, incl. template a11y). Fix locally with `npm run lint -- --fix`.
-      - run: npm run lint
-      # Prettier also applies ui/web/.editorconfig (indent) and the root one (final newline, whitespace).
-      # Fix locally with `npm run format`.
-      - name: Check formatting
-        run: npm run format:check
-      - run: npm run build
-      - run: npm test -- --watch=false
+      # ESLint, Prettier, build, unit tests. The same script runs locally, so a local pass means a CI pass.
+      - run: scripts/web-ci.sh
 
   images:
     name: Docker images build

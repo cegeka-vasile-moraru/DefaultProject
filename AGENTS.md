@@ -16,7 +16,7 @@ Single-context layout (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs/agen
 
 ### Writing code
 
-Before writing, read the nearest analogue (the same kind of code elsewhere; in the API, the Booking module) and match its shape. A new pattern needs a reason the analogue can't serve.
+Before writing, read the nearest analogue (the same kind of code elsewhere; in the API, the Booking module) and match its shape, but not its comments: `CODING_STANDARDS.md` says which ones to write. A new pattern needs a reason the analogue can't serve.
 
 Before a layout change (folders, projects, where a kind of code goes), show the user the target folder tree and get their OK.
 
@@ -36,6 +36,8 @@ Changing code under `api/src/`: the rules are the tests in `api/tests/Architectu
 
 ### Checks
 
-`scripts/dotnet-ci.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/e2e.sh` runs the browser end-to-end tests (`ui/tests/EndToEnd.Tests`): it starts the whole stack from the Aspire AppHost and drives the Angular app with Playwright's Chromium; `dotnet-ci.sh` skips them. Run `scripts/e2e.sh` when a change touches `ui/`, `aspire/` or how the API starts.
+`scripts/dotnet-ci.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/web-ci.sh` does the same for the Angular app: lint, format, build, unit tests. `scripts/e2e.sh` runs the browser end-to-end tests (`ui/tests/EndToEnd.Tests`): it starts the whole stack from the Aspire AppHost and drives the Angular app with Playwright's Chromium; `dotnet-ci.sh` skips them. Run `scripts/e2e.sh` when a change touches `ui/`, `aspire/` or how the API starts.
 
-On Windows, run both through Git Bash: `& "$env:ProgramFiles\Git\bin\bash.exe" -c 'scripts/dotnet-ci.sh'`.
+A CI check that fails gets fixed, in its own commit when the cause is older than your change.
+
+On Windows, run them through Git Bash: `& "$env:ProgramFiles\Git\bin\bash.exe" -c 'scripts/dotnet-ci.sh'`.
