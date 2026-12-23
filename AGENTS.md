@@ -4,11 +4,25 @@
 
 Issues are tracked in GitHub Issues (github.com/cegeka-vasile-moraru/DefaultProject). See `docs/agents/issue-tracker.md`.
 
+### Triage labels
+
+Default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
 ### Domain docs
 
-Single-context layout (CONTEXT.md + docs/adr/ at repo root). See `docs/agents/domain.md`.
+Single-context layout (`GLOSSARY.md` + `docs/adr/` at repo root). See `docs/agents/domain.md`.
 
 ## Codebase
+
+### Writing code
+
+Before writing, read the nearest analogue (the same kind of code elsewhere; in the API, the Booking module) and match its shape. A new pattern needs a reason the analogue can't serve.
+
+Types start `internal sealed`; widen one only when another assembly needs it. Wolverine's generated handler code is another assembly: it constructs each handler dependency, so the class implementing a Core interface is `public`.
+
+Analyzer errors are fixed in the code. Switching a rule off (in `.editorconfig`, with a one-line why) or loosening `Directory.Build.props` needs the user's OK.
+
+Settings are a typed options class per configuration section, registered with `AddOptions<T>().Bind(...)`, validated (`.ValidateDataAnnotations()` or `.Validate(...)`) and `.ValidateOnStart()` in the module's `<Module>Module` (the host's own in `api/src/Api/`), and read through `IOptions<T>`.
 
 ### Code rules
 

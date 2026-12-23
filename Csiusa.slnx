@@ -6,7 +6,7 @@
     <File Path=".gitignore" />
     <File Path=".github/workflows/ci.yml" />
     <File Path="AGENTS.md" />
-    <File Path="CONTEXT.md" />
+    <File Path="GLOSSARY.md" />
     <File Path="Directory.Build.props" />
     <File Path="Directory.Packages.props" />
     <File Path="docker-compose.yml" />

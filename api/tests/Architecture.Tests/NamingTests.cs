@@ -4,7 +4,7 @@ namespace Csiusa.Architecture.Tests;
 
 // Names. Specific, never generic: a generic name invites everything that has no obvious home, and the project turns
 // into a dumping ground; if no specific name fits, the code is probably two things, so split it. Domain words come
-// from CONTEXT.md (Booking, Specialist, TimeSlot). Project files are short (Booking.Core.csproj):
+// from GLOSSARY.md (Booking, Specialist, TimeSlot). Project files are short (Booking.Core.csproj):
 // Directory.Build.props names every assembly and root namespace Csiusa.<ProjectName>.
 public sealed partial class NamingTests
 {

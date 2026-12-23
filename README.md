@@ -2,7 +2,7 @@
 
 A booking system where Customers reserve a Specialist at a Workshop for a Service at a TimeSlot.
 Modeled generically enough to fit either a hair salon or an auto-mechanic shop without redesign. The
-words used here and in the code are defined in [`CONTEXT.md`](CONTEXT.md).
+words used here and in the code are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 The API is a .NET modular monolith (Identity, Booking, Operations) on PostgreSQL; the UI is an
 Angular app behind a BFF.
@@ -109,7 +109,7 @@ flowchart LR
 ### 4. Modules
 
 What each module owns, and how they depend on each other. Solid arrows are in place; dotted ones are
-needed but not decided yet (`CONTEXT.md`, "Open questions"). An arrow points from the module that owns
+needed but not decided yet (`GLOSSARY.md`, "Open questions"). An arrow points from the module that owns
 the fact to the one that reacts to it, and the upstream module never knows its consumers. Between
 modules there are only integration events, or later a synchronous call through the upstream module's
 Contracts (ADR-0004, ADR-0008).
@@ -174,7 +174,7 @@ ui/web/src/app/
 
 | Where | What |
 |---|---|
-| [`CONTEXT.md`](CONTEXT.md) | The domain language: Workshop, Specialist, Service, Customer, Booking, TimeSlot, Notification; and its open questions. |
+| [`GLOSSARY.md`](GLOSSARY.md) | The domain language: Workshop, Specialist, Service, Customer, Booking, TimeSlot, Notification; and its open questions. |
 | [`docs/adr/`](docs/adr) | Why the architecture is the way it is: one record per decision. |
 | [`api/tests/Architecture.Tests`](api/tests/Architecture.Tests) | The code rules: which project and folder each kind of code belongs in, and how it is written. Each test class's header states its rules and the ADR behind them. |
 | [`AGENTS.md`](AGENTS.md) | Instructions for coding agents: issue tracker and domain docs ([`docs/agents/`](docs/agents)), code rules, checks. |
