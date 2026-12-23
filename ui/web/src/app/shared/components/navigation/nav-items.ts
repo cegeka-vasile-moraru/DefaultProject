@@ -4,4 +4,7 @@ export interface NavItem {
 }
 
 // One list for the desktop bar and the mobile menu, so the two can't drift apart.
-export const NAV_ITEMS: readonly NavItem[] = [{ path: '/', label: 'Home' }];
+export const NAV_ITEMS: readonly NavItem[] = [
+  { path: '/', label: 'Home' },
+  { path: '/admin/errors', label: 'Admin' },
+];

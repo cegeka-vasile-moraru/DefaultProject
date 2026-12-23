@@ -30,6 +30,8 @@ Settings are a typed options class per configuration section, registered with `A
 
 ### Code rules
 
+**Every functionality lives in exactly one module: never in two, and never in the host. All admin logic lives in Operations** (ADR-0008).
+
 Changing code under `api/src/`: the rules are the tests in `api/tests/Architecture.Tests`, and the README's "Inside a module" tree shows where each kind of code goes. Each test class's header states its rules and the ADR behind them; `ModuleLayoutTests` lists the steps to add a module. Run them with `dotnet test api/tests/Architecture.Tests` (no Docker needed). A rule change updates its test in the same commit. Each fact has one home: a module's folders in the README's tree, rules in the tests, reasons in the ADRs.
 
 ### Checks

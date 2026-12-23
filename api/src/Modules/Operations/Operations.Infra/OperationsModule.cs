@@ -14,5 +14,5 @@ public static class OperationsModule
         return builder;
     }
 
-    public static IEndpointRouteBuilder MapOperationsModule(this IEndpointRouteBuilder app) => app.MapOperationsEndpoints();
+    public static IEndpointRouteBuilder MapOperationsModule(this IEndpointRouteBuilder app) => app.MapOperationsEndpoints().MapAdminEndpoints();
 }

@@ -6,10 +6,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- Source generator: mapping code is written at build time, so nothing of Mapperly ships at runtime. -->
+    <PackageReference Include="Riok.Mapperly" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="WolverineFx" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/Database/Database.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/Http/Http.csproj" />
     <ProjectReference Include="../Operations.Core/Operations.Core.csproj" />
   </ItemGroup>
 

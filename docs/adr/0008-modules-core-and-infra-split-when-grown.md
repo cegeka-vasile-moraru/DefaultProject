@@ -10,6 +10,8 @@ The API is a modular monolith. Each module (Identity, Booking, Operations) has e
 
 **The order in `Program.cs` matters.** The modules sit between `AddApi` (tracing) and `AddMessaging` (Wolverine). Hosted services start in the order they are registered, so migrations are traced and finish before any handler runs.
 
+**Every functionality lives in exactly one module: never in two, and never in the host.** There is then one place to look for it, to change it and to test it. The host only starts the modules, and the BFF only forwards to them.
+
 **Each module owns its data**: its own `DbContext`, Postgres schema and migrations. No module reads another's tables or references another's projects. Modules talk through integration events (ADR-0004), or, once one needs another's data synchronously, through an interface in the owning module's Contracts project, never a query message. Code shared by modules lives in `api/src/BuildingBlocks/`, each project named for the one thing it holds.
 
 ## Considered options
@@ -41,7 +43,8 @@ The API is a modular monolith. Each module (Identity, Booking, Operations) has e
 
 ## Consequences
 
-- "Admin" is an audience, not a module: admin-only endpoints sit in the module that owns the data, behind an authorization policy.
+- **All admin logic lives in Operations**, under `/operations/admin`, so one authorization policy covers it. That policy must require the admin role, not only a sign-in, because Customers sign in too, and must exist before the first deployment. When an admin feature needs another module's data or a change to it, Operations calls that module's Contracts; the rules and the tables stay in the module that owns them.
+- The one part of the admin tools outside Operations is what no module can cause: the BFF's own errors, 429 and 502 (`ui/bff/ErrorSimulation.cs`). They sit under the same address, and need the same policy in the BFF.
 - Health checks are not a module's job: `/health` and `/alive` come from ServiceDefaults, and each module registers checks for what it owns: its `DbContext`'s in `Add<Module>Database`, any other in `Add<Module>Infra`.
 - The host applies every module's migrations as it starts, in every environment, so a deploy needs no separate step. Several instances starting at once are safe: `MigrateAsync` locks the `DbContext`'s history table (EF Core 9 and later), so one instance migrates and the others find nothing pending. Each migration must let the previous release keep running during a rolling deploy (add columns nullable, rename or drop over two releases) and must not lock a big table for long, and the app's database login may change the schema. Moving to a deployment step later (a migration bundle per `DbContext`) removes the `AddMigration` calls and changes no `DbContext`.
 - Mappers sit in `Infra/Api`, not in `Contracts/`, because a future Contracts project may not reference Core.

@@ -92,7 +92,7 @@ flowchart LR
         direction LR
         booking["<b>Booking module</b><br/>Booking.Core, Booking.Infra<br/>confirms and reads Bookings"]
         wolverine["<b>Wolverine</b><br/>mediator and message bus<br/>transaction per handler; Outbox, Inbox,<br/>durable local queues (ADR-0003)"]
-        operations["<b>Operations module</b><br/>Operations.Core, Operations.Infra<br/>sends Notifications"]
+        operations["<b>Operations module</b><br/>Operations.Core, Operations.Infra<br/>sends Notifications; admin tools"]
         identity["<b>Identity module</b><br/>Identity.Core, Identity.Infra<br/>placeholder endpoint only"]
     end
 
@@ -101,13 +101,19 @@ flowchart LR
 
     bff -- "POST /bookings<br/>GET /bookings/{id}" --> booking
     booking -- "ConfirmBooking<br/>returns booking.confirmed" --> wolverine
+    bff -- "/operations/admin/*" --> operations
+    operations -- "SimulateError<br/>returns operations.error-simulated" --> wolverine
     wolverine -- "booking.confirmed<br/>after commit" --> operations
+    wolverine -- "operations.error-simulated" --> operations
     booking -- "EF Core" --> db
     wolverine -- "Outbox, Inbox" --> db
     operations -- "confirmation email<br/>(logged for now)" --> email
 ```
 
 ### 4. Modules
+
+**Every functionality lives in exactly one module: never in two, and never in the host. All admin logic lives in
+Operations.** (ADR-0008)
 
 What each module owns, and how they depend on each other. Solid arrows are in place; dotted ones are
 needed but not decided yet (`GLOSSARY.md`, "Open questions"). An arrow points from the module that owns
@@ -119,7 +125,7 @@ Contracts (ADR-0004, ADR-0008).
 flowchart LR
     Identity["<b>Identity</b><br/>accounts of everyone who signs in:<br/>Customers, Specialists, Workshop staff"]
     Booking["<b>Booking</b><br/>Bookings and the TimeSlots they take"]
-    Operations["<b>Operations</b><br/>Notifications: emails, resends, delivery results;<br/>later the audit log"]
+    Operations["<b>Operations</b><br/>Notifications: emails, resends, delivery results;<br/>admin: health, simulated errors;<br/>later the audit log"]
 
     Booking -- "booking.confirmed<br/>integration event, through the Outbox;<br/>Operations conforms to it" --> Operations
     Identity -. "who the Customer of a Booking is?<br/>Booking stores a CustomerId only" .-> Booking
@@ -165,7 +171,7 @@ Program.cs ──► AddBookingModule                Infra, step 1: only calls e
 ```
 ui/web/src/app/
 ├── core/                         app-wide services and interceptors (runtime config, correlation id)
-├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export
+├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export; admin pages in features/admin/
 └── shared/components/
     ├── page-layout.ts            header, <main> and footer; rendered once in app.html
     ├── page-footer.ts

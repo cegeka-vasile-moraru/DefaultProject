@@ -2,6 +2,10 @@
 
   <!-- Domain and use cases. No EF Core, no ASP.NET Core: persistence comes in through interfaces Infra implements. -->
   <ItemGroup>
+    <!-- Expected failures as values (ADR-0005): a plain value type, not a technical dependency. -->
+    <PackageReference Include="ErrorOr" />
+    <!-- Input validation of commands (ADR-0006): validators only; BuildingBlocks/Validation runs them. -->
+    <PackageReference Include="FluentValidation" />
     <PackageReference Include="WolverineFx" />
   </ItemGroup>
 

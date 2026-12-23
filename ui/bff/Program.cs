@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddClientRateLimiting(builder.Configuration);
+builder.Services.AddErrorSimulation();
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
@@ -23,6 +24,8 @@ app.MapGet("/api/config", (IConfiguration config, IHostEnvironment env) => Resul
     apiBasePath = "/api",
     features = config.GetSection("Ui:Features").Get<Dictionary<string, bool>>() ?? [],
 }));
+
+app.MapErrorSimulation();
 
 app.MapReverseProxy();
 

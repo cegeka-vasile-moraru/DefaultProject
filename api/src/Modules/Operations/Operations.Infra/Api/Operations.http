@@ -1,7 +1,37 @@
-# Operations module endpoints (OperationsEndpoints.cs, beside this file), for the Rider / IntelliJ HTTP Client.
+# Operations module endpoints (OperationsEndpoints.cs and AdminEndpoints.cs, beside this file), for the Rider / IntelliJ HTTP Client.
 # Start the API through Aspire (aspire/AppHost) or `dotnet run --project api/src/Api`: both serve it on port 5025.
 # docker compose exposes only the BFF, which forwards /api to the API: use http://localhost:8080/api.
 @baseUrl = http://localhost:5025
 
 ### The module answers: 200
 GET {{baseUrl}}/operations
+
+### Every health check by name: 200, or 503 when one fails
+GET {{baseUrl}}/operations/admin/health
+
+### An expected failure: 409. Other kinds: BrokenRule, NotSignedIn, NotAllowed, NotFound, UnexpectedFailure, HandlerException
+POST {{baseUrl}}/operations/admin/errors
+Content-Type: application/json
+
+{ "kind": "Conflict", "note": "from Operations.http" }
+
+### An event whose handler fails: 202, then three retries and the dead-letter table. EventHandled succeeds.
+POST {{baseUrl}}/operations/admin/errors
+Content-Type: application/json
+
+{ "kind": "EventFails", "note": "from Operations.http" }
+
+### Empty input: 400 naming both fields
+POST {{baseUrl}}/operations/admin/errors
+Content-Type: application/json
+
+{}
+
+### An exception in the endpoint: 500
+GET {{baseUrl}}/operations/admin/errors/exception
+
+### An exception from Postgres: 500
+GET {{baseUrl}}/operations/admin/errors/database
+
+### Answers after 30 seconds; cancel it to see an aborted request
+GET {{baseUrl}}/operations/admin/errors/slow
