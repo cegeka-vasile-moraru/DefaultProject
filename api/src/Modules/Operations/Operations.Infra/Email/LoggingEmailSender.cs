@@ -1,4 +1,4 @@
-using Csiusa.Operations.Core.Application;
+using Csiusa.Operations.Core.Notifications;
 using Microsoft.Extensions.Logging;
 
 namespace Csiusa.Operations.Infra.Email;

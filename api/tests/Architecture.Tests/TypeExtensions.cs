@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using ErrorOr;
 using FluentValidation;
 
@@ -24,10 +25,40 @@ public static class TypeExtensions
         ? type.GetInterfaces().Where(face => face.IsGenericType && face.GetGenericTypeDefinition() == typeof(IValidator<>))
         : [];
 
-    // Domain/ or a folder below it (Domain/Bookings/, Domain/Bookings/Rules/).
-    public static bool IsInDomain(this Type type, AppModule module) =>
-        type.Namespace == $"{module.CoreNamespace}.Domain"
-        || type.Namespace?.StartsWith($"{module.CoreNamespace}.Domain.", StringComparison.Ordinal) == true;
+    // Folders named for a technical layer or a kind of type, never for a feature. Rules/ is allowed inside a feature only.
+    private static readonly string[] LayerFolders =
+        ["Domain", "Application", "Infrastructure", "Commands", "Queries", "Handlers", "Validators", "Entities",
+            "ValueObjects", "Rules", "Policies", "Repositories", "Interfaces", "Events"];
+
+    // Directly in a folder at the root of Core that is named for a feature (Booking.Core/Bookings/).
+    public static bool IsInAFeatureFolder(this Type type, AppModule module) =>
+        type.Namespace is { } folder && IsAFeatureFolder(folder, module);
+
+    // In the one folder a feature may have inside it, for its business rules (Booking.Core/Bookings/Rules/).
+    public static bool IsInARulesFolder(this Type type, AppModule module) =>
+        type.Namespace is { } folder
+        && folder.EndsWith(RulesFolder, StringComparison.Ordinal)
+        && IsAFeatureFolder(folder[..^RulesFolder.Length], module);
+
+    // The namespace of the aggregate a business rule belongs to: the feature folder around its Rules/.
+    public static string FeatureOfRule(this Type rule) => rule.Namespace![..^RulesFolder.Length];
+
+    // Declared in <fileName>.cs in the type's own folder at the root of Core.
+    public static bool IsDeclaredIn(this Type type, AppModule module, string fileName)
+    {
+        var file = Path.Combine(Codebase.Src, "Modules", module.Name, $"{module.Name}.Core",
+            type.Namespace!.Split('.')[^1], $"{fileName}.cs");
+        return File.Exists(file)
+            && Regex.IsMatch(File.ReadAllText(file), $@"^public .*\b(class|record) {type.Name}\b", RegexOptions.Multiline);
+    }
+
+    private const string RulesFolder = ".Rules";
+
+    private static bool IsAFeatureFolder(string folder, AppModule module) =>
+        folder.StartsWith($"{module.CoreNamespace}.", StringComparison.Ordinal)
+        && folder[(module.CoreNamespace.Length + 1)..] is var feature
+        && !feature.Contains('.', StringComparison.Ordinal)
+        && !LayerFolders.Contains(feature, StringComparer.OrdinalIgnoreCase);
 
     public static bool IsFromAModuleCore(this Type type) =>
         type.Assembly.GetName().Name is { } name

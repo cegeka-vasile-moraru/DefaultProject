@@ -8,22 +8,21 @@ namespace Csiusa.Architecture.Tests;
 // the caller an ErrorOr of validation errors keyed by the camelCased field path (customerId, items[0].name).
 public sealed class CommandValidationTests
 {
-    // "A command's validator is a public sealed <Command>Validator : AbstractValidator<Command>, in its own file
-    // <Command>Validator.cs beside the command in Core/Application."
+    // "A command's validator is a public sealed <Command>Validator : AbstractValidator<Command>, in the
+    // same file as the command and its handler, <Command>.cs in its feature folder."
     [Fact]
-    public void Validators_are_sealed_Command_Validator_classes_in_their_own_file_beside_the_command()
+    public void Validators_are_sealed_Command_Validator_classes_in_their_command_s_file()
     {
         var validators = Validators.ToList();
 
         var wrong = validators
             .Where(found => found.Validator.Assembly != found.Module.Core
-                || found.Validator.Namespace != $"{found.Module.CoreNamespace}.Application"
+                || !found.Validator.IsInAFeatureFolder(found.Module)
                 || found.Command.Namespace != found.Validator.Namespace
                 || found.Validator is not { IsPublic: true, IsSealed: true }
                 || found.Validator.BaseType != typeof(AbstractValidator<>).MakeGenericType(found.Command)
                 || found.Validator.Name != $"{found.Command.Name}Validator"
-                || !File.Exists(Path.Combine(Codebase.Src, "Modules", found.Module.Name, $"{found.Module.Name}.Core",
-                    "Application", $"{found.Validator.Name}.cs")))
+                || !found.Validator.IsDeclaredIn(found.Module, found.Command.Name))
             .Select(found => found.Validator.FullName);
 
         Assert.NotEmpty(validators);

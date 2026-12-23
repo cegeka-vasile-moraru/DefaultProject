@@ -1,25 +1,32 @@
 using System.Reflection;
+using Csiusa.DomainModel;
 
 namespace Csiusa.Architecture.Tests;
 
 // ADR-0008: Core is the domain and the use cases, with no EF Core and no ASP.NET Core. It may use Wolverine, since
 // its handlers are Wolverine handlers, and says what it needs from outside through interfaces its Infra implements
-// (IBookingRepository, IEmailSender). Handlers are plain static Handle methods: Wolverine wraps each one in a
-// transaction and calls SaveChanges, because it sees the DbContext behind the repository.
-//   Domain/       one folder per aggregate (ADR-0009, DomainStructureTests)
-//   Application/  commands, their validators and their Wolverine handlers
+// (IBookingRepository, IEmailSender). An interface only declares: every body lives in a class that implements it.
+// Handlers are plain static Handle methods: Wolverine wraps each one in a transaction and calls SaveChanges, because
+// it sees the DbContext behind the repository.
+// Core is a simple vertical slice: one folder per feature, holding everything the feature needs. Its only subfolder is
+// Rules/, for the business rules. Folders for technical layers (Domain/, Application/, Handlers/, Validators/) are
+// forbidden, at the root and inside a feature. A module that outgrows this, with several features and a complex entity,
+// splits Core into the projects <Module>.Domain and <Module>.Application.
+// A use case is one file: the command or query, its validator and its handler. DomainStructureTests cover the
+// aggregate; the README's "Inside a module" draws the folders.
 public sealed class CoreTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Core_types_live_in_Domain_or_Application(string module)
+    public void Core_keeps_everything_but_its_Core_class_in_a_folder_per_feature_with_only_Rules_inside(string module)
     {
         var core = Codebase.Module(module);
         var elsewhere = core.CoreTypes
-            .Where(type => !type.IsInDomain(core)
-                && type.Namespace != $"{core.CoreNamespace}.Application")
+            .Where(type => !type.IsInAFeatureFolder(core)
+                && !(type.IsInARulesFolder(core) && typeof(IBusinessRule).IsAssignableFrom(type))
+                && type.FullName != $"{core.CoreNamespace}.{module}Core")
             .Select(type => type.FullName);
 
         Assert.Empty(elsewhere);
@@ -28,14 +35,14 @@ public sealed class CoreTests
     // "Handlers are plain static Handle methods." Infra holds none: Wolverine finds them by name in any
     // assembly it scans.
     [Fact]
-    public void Handlers_are_static_classes_with_a_static_Handle_method_in_Core_Application()
+    public void Handlers_are_static_classes_with_a_static_Handle_method_in_a_Core_feature_folder()
     {
         var handlers = Codebase.Modules
             .SelectMany(module => module.Types.Where(type => type.IsHandler()).Select(handler => (module, handler)))
             .ToList();
 
         var wrong = handlers
-            .Where(found => found.handler.Namespace != $"{found.module.CoreNamespace}.Application"
+            .Where(found => !found.handler.IsInAFeatureFolder(found.module)
                 || !found.handler.IsStaticClass()
                 || !found.handler.GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == "Handle"))
             .Select(found => found.handler.FullName);
@@ -52,10 +59,30 @@ public sealed class CoreTests
         var wrong = Handlers.HandleMethods
             .Where(found => Handlers.MessageOf(found.Handle) is var message
                 && !message.IsIntegrationEvent()
-                && !(message.Namespace == $"{found.Module.CoreNamespace}.Application" && message.IsSealed && message.IsRecord()))
+                && !(message.Namespace == found.Handle.DeclaringType!.Namespace && message.IsSealed && message.IsRecord()))
             .Select(found => Handlers.Describe(found.Handle));
 
         Assert.Empty(wrong);
+    }
+
+    // "One file per use case": <Command>.cs or <Query>.cs holds the message and <Message>Handler. CommandValidationTests
+    // check the validator. A handler of an integration event has its own file: the event lives in IntegrationEvents.
+    [Fact]
+    public void A_command_or_query_and_its_handler_share_one_file_named_after_it()
+    {
+        var useCases = Handlers.HandleMethods
+            .Where(found => !Handlers.MessageOf(found.Handle).IsIntegrationEvent())
+            .ToList();
+
+        var scattered = useCases
+            .Where(found => Handlers.MessageOf(found.Handle) is var message
+                && (found.Handle.DeclaringType!.Name != $"{message.Name}Handler"
+                    || !message.IsDeclaredIn(found.Module, message.Name)
+                    || !found.Handle.DeclaringType.IsDeclaredIn(found.Module, message.Name)))
+            .Select(found => Handlers.Describe(found.Handle));
+
+        Assert.NotEmpty(useCases);
+        Assert.Empty(scattered);
     }
 
     // "It says what it needs from the outside through interfaces (IBookingRepository, IEmailSender) that
@@ -73,7 +100,24 @@ public sealed class CoreTests
         Assert.Empty(unimplemented);
     }
 
-    // Domain/<Aggregates>/ holds the aggregate's repository interface, beside its root; Infra's DAL/ implements it.
+    // "An interface only declares": no default implementations, no static members with a body. Covers the
+    // BuildingBlocks' interfaces (IBusinessRule, IDateTimeProvider) too.
+    [Fact]
+    public void Interfaces_declare_members_without_bodies()
+    {
+        const BindingFlags declared = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance
+            | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var interfaces = Codebase.Types.Where(type => type.IsInterface).ToList();
+
+        var withBodies = interfaces
+            .SelectMany(face => face.GetMethods(declared).Where(method => !method.IsAbstract)
+                .Select(method => $"{face.FullName}.{method.Name}"));
+
+        Assert.NotEmpty(interfaces);
+        Assert.Empty(withBodies);
+    }
+
+    // The feature folder holds the aggregate's repository interface, beside its root; Infra's DAL/ implements it.
     [Fact]
     public void Repository_interfaces_live_beside_their_aggregate_root_and_their_implementations_in_DAL()
     {
@@ -87,7 +131,7 @@ public sealed class CoreTests
         var misplaced = repositories
             .Where(found => found.type.IsInterface
                 ? found.module.Core.GetType($"{found.type.Namespace}.{found.type.Name[1..^"Repository".Length]}") is null
-                    || !found.type.IsInDomain(found.module)
+                    || !found.type.IsInAFeatureFolder(found.module)
                 : found.type.Namespace != $"{found.module.InfraNamespace}.DAL")
             .Select(found => found.type.FullName);
 

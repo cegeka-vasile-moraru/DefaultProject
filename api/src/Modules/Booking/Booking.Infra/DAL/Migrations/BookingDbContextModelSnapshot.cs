@@ -23,7 +23,7 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Csiusa.Booking.Core.Domain.Bookings.Booking", b =>
+            modelBuilder.Entity("Csiusa.Booking.Core.Bookings.Booking", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");

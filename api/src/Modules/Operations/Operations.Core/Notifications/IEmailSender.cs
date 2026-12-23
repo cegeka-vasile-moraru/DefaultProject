@@ -1,4 +1,4 @@
-namespace Csiusa.Operations.Core.Application;
+namespace Csiusa.Operations.Core.Notifications;
 
 public sealed record EmailMessage(string To, string Subject, string Body);
 

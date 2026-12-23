@@ -20,7 +20,7 @@ namespace Csiusa.Architecture.Tests;
 //   (ADR-0008). Mapperly stays in Infra: Core builds its integration events by hand.
 public sealed partial class ExpectedFailureTests
 {
-    // "Its errors are static fields of one <Aggregate>Errors class beside the aggregate root in Domain/<Aggregates>/
+    // "Its errors are static fields of one <Aggregate>Errors class beside the aggregate root in its feature folder
     // (BookingErrors.TimeSlotEndsBeforeStart)."
     [Fact]
     public void Errors_are_static_readonly_fields_of_an_Aggregate_Errors_class_beside_its_root()
@@ -183,7 +183,7 @@ public sealed partial class ExpectedFailureTests
 
     private static bool IsErrorsClass(Type type, AppModule module) =>
         type.IsStaticClass()
-        && type.IsInDomain(module)
+        && type.IsInAFeatureFolder(module)
         && type.Name.EndsWith("Errors", StringComparison.Ordinal)
         && module.Core.GetType($"{type.Namespace}.{AggregateOf(type)}") is not null;
 

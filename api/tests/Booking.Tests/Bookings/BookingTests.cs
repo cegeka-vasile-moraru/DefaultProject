@@ -1,6 +1,6 @@
-using Csiusa.Booking.Core.Domain.Bookings;
+using Csiusa.Booking.Core.Bookings;
 
-namespace Csiusa.Booking.Tests.Domain.Bookings;
+namespace Csiusa.Booking.Tests.Bookings;
 
 // Booking.Confirm and its business rules: what a Booking may be, at the edges of each rule.
 public sealed class BookingTests

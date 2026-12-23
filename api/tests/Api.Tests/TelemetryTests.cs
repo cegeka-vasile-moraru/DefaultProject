@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Reflection;
-using Csiusa.Booking.Core.Application;
+using Csiusa.Booking.Core.Bookings;
 using Csiusa.Booking.Infra.Contracts;
 using Csiusa.IntegrationEvents.Booking;
 using Microsoft.Extensions.DependencyInjection;

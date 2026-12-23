@@ -1,7 +1,7 @@
 using Csiusa.DomainModel;
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Domain.Bookings.Rules;
+namespace Csiusa.Booking.Core.Bookings.Rules;
 
 // Hypothetical: a fixed limit until Workshops set their own opening hours.
 internal sealed record BookingCannotLastLongerThanEightHoursRule(DateTimeOffset StartsAt, DateTimeOffset EndsAt) : IBusinessRule

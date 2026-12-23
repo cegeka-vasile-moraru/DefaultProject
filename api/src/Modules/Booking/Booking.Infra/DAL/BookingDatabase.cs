@@ -1,0 +1,25 @@
+using Csiusa.Booking.Core.Bookings;
+using Csiusa.Database;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Wolverine.EntityFrameworkCore;
+
+namespace Csiusa.Booking.Infra.DAL;
+
+// Registers the module's persistence: the DbContext, its migrations and health check, and the repositories on it.
+internal static class BookingDatabase
+{
+    public static IServiceCollection AddBookingDatabase(this IServiceCollection services, string connectionString)
+    {
+        services.AddDbContextWithWolverineIntegration<BookingDbContext>(o =>
+            o.UseNpgsql(connectionString,
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", BookingDbContext.Schema)));
+        services.AddMigration<BookingDbContext>();
+
+        // The module's database, in /health: a CanConnect on BookingDbContext, reported under that name.
+        services.AddHealthChecks().AddDbContextCheck<BookingDbContext>();
+
+        services.AddScoped<IBookingRepository, BookingRepository>();
+        return services;
+    }
+}

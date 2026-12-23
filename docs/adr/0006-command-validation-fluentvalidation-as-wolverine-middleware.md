@@ -1,6 +1,6 @@
 # Command validation with FluentValidation, run as Wolverine middleware returning ErrorOr
 
-Each command that needs input checks gets a FluentValidation validator, `<Command>Validator`, in its own file beside the command in `Core/Application`. A Wolverine handler policy in `BuildingBlocks/Validation` (`opts.UseCommandValidation()`) puts one middleware in front of every handler whose command has a registered validator, the way a MediatR pipeline behavior wraps a request handler. The middleware runs all of the command's validators before the transaction opens. On failure it stops the chain and hands the caller an `ErrorOr` of `Error.Validation` errors keyed by field path, through the same path a handler's own `ErrorOr` takes. The handler never runs, nothing is saved or published, and the endpoint's `ToProblem()` turns the errors into a 400 `ValidationProblem`. Every error response, expected or not, is an RFC 9457 ProblemDetails, set up once in the host. We chose this so input checks live in one declarative, testable place per command and never reach a handler, while expected failures stay values, as ADR-0005 decided.
+Each command that needs input checks gets a FluentValidation validator, `<Command>Validator`. A Wolverine handler policy in `BuildingBlocks/Validation` (`opts.UseCommandValidation()`) puts one middleware in front of every handler whose command has a registered validator, the way a MediatR pipeline behavior wraps a request handler. The middleware runs all of the command's validators before the transaction opens. On failure it stops the chain and hands the caller an `ErrorOr` of `Error.Validation` errors keyed by field path, through the same path a handler's own `ErrorOr` takes. The handler never runs, nothing is saved or published, and the endpoint's `ToProblem()` turns the errors into a 400 `ValidationProblem`. Every error response, expected or not, is an RFC 9457 ProblemDetails, set up once in the host. We chose this so input checks live in one declarative, testable place per command and never reach a handler, while expected failures stay values, as ADR-0005 decided.
 
 ## Considered options
 
@@ -11,7 +11,7 @@ Each command that needs input checks gets a FluentValidation validator, `<Comman
 
 ## Consequences
 
-- Core may reference `FluentValidation` besides Wolverine and ErrorOr. It has no dependency of its own and no ASP.NET Core; its DI extensions stay in Infra.
+- Core may reference `FluentValidation` besides Wolverine and ErrorOr. It has no dependency of its own and no ASP.NET Core; its DI extensions package is not used: `Add<Module>Core` registers each validator by name.
 - A validated command's handler must return an `ErrorOr` first, so the validation errors fit its result. The host refuses to start otherwise.
 - Like any returned `ErrorOr`, a validation failure reaches only a caller using `InvokeAsync<T>` with the exact result type. Sent any other way, it vanishes silently. Wolverine keeps the expected response type internal, so the middleware can't detect this.
 - Validators check input shape only. Business rules stay in the domain as named rules.

@@ -28,7 +28,7 @@ public sealed partial class NamingTests
     }
 
     // "Directory.Build.props names every assembly and root namespace Csiusa.<ProjectName>, so folders and
-    // namespaces line up (Csiusa.Booking.Core.Domain)." Only the host's top-level Program.cs has no namespace.
+    // namespaces line up (Csiusa.Booking.Core.Bookings)." Only the host's top-level Program.cs has no namespace.
     [Fact]
     public void Namespaces_follow_the_folders_below_the_project_s_Csiusa_root_namespace()
     {

@@ -19,6 +19,7 @@
   </Folder>
   <Folder Name="/1. BuildingBlocks/">
     <Project Path="aspire/ServiceDefaults/ServiceDefaults.csproj" />
+    <Project Path="api/src/BuildingBlocks/Database/Database.csproj" />
     <Project Path="api/src/BuildingBlocks/DomainModel/DomainModel.csproj" />
     <Project Path="api/src/BuildingBlocks/IntegrationEvents/IntegrationEvents.csproj" />
     <Project Path="api/src/BuildingBlocks/Http/Http.csproj" />

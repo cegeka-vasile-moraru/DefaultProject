@@ -1,6 +1,6 @@
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Domain.Bookings;
+namespace Csiusa.Booking.Core.Bookings;
 
 // The expected ways a Booking use case can fail. Codes are stable: clients may match on them.
 public static class BookingErrors

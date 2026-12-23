@@ -6,17 +6,11 @@ using ErrorOr;
 
 namespace Csiusa.Architecture.Tests;
 
-// ADR-0009: how a module's Core/Domain/ is organized. One folder per aggregate, named in the plural, holding
-// everything that aggregate owns; Booking.Core/Domain/Bookings/ is the worked example.
-//   Booking.Core/Domain/
-//   ├── Bookings/                  one aggregate: Booking
-//   │   ├── Booking.cs             aggregate root: state, behaviour, invariants
-//   │   ├── BookingErrors.cs       every expected failure of the aggregate, with stable codes
-//   │   ├── IBookingRepository.cs  persistence port, implemented in Infra/DAL
-//   │   └── Rules/                 one class per invariant
-//   ├── <Aggregates>/              the next aggregate, same shape
-//   ├── Policies/                  pure decisions over several aggregates (none yet)
-//   └── I<Role>Context.cs          who is acting, as the domain sees it (none yet)
+// ADR-0009: how a module's domain model is organized. An aggregate lives in the feature folder named after it in the
+// plural, beside the use cases that change it (CoreTests); Booking.Core/Bookings/ is the worked example.
+// The folder holds the aggregate root (state, behaviour, invariants), <Aggregate>Errors (every expected failure, with
+// stable codes), I<Aggregate>Repository (implemented in Infra/DAL) and Rules/ (one class per invariant, named
+// <Aggregate>...Rule).
 // - Base types come from BuildingBlocks/DomainModel: the root of each aggregate folder derives from AggregateRoot and
 //   nothing else does (only a root has a repository); child entities from Entity (equal when type and Id match);
 //   values with no identity from ValueObject, listing their equality components. None of them carries domain events.
@@ -34,26 +28,13 @@ namespace Csiusa.Architecture.Tests;
 // - No domain events, no Events/ folder (ADR-0004).
 public sealed class DomainStructureTests
 {
-    // "One folder per aggregate, named in the plural: the root's name plus s (Bookings/Booking.cs)." Only
-    // Policies/ and interfaces such as the current user sit elsewhere in Domain/.
+    // "An aggregate lives in the feature folder named after it in the plural": the root's name plus s
+    // (Bookings/Booking.cs). It derives from AggregateRoot, child entities from Entity: only roots get a repository.
     [Fact]
-    public void Domain_types_sit_in_a_folder_per_aggregate_or_Policies()
-    {
-        var misplaced = Codebase.Modules.SelectMany(module => module.CoreTypes
-            .Where(type => type.IsInDomain(module))
-            .Where(type => !FitsTheLayout(type, module))
-            .Select(type => type.FullName));
-
-        Assert.Empty(misplaced);
-    }
-
-    // "The root of each aggregate folder derives from AggregateRoot; child entities from Entity." Only roots
-    // are aggregate roots, so only they get a repository.
-    [Fact]
-    public void Aggregate_roots_are_exactly_the_roots_of_the_aggregate_folders()
+    public void Aggregate_roots_are_exactly_the_types_their_feature_folder_is_named_after()
     {
         var roots = Codebase.Modules.SelectMany(module => module.CoreTypes
-                .Where(type => type.IsInDomain(module) && type.Namespace!.EndsWith($".{type.Name}s", StringComparison.Ordinal)))
+                .Where(type => type.IsInAFeatureFolder(module) && type.Namespace!.EndsWith($".{type.Name}s", StringComparison.Ordinal)))
             .ToList();
         var aggregateRoots = Codebase.Modules.SelectMany(module => module.CoreTypes)
             .Where(type => type.IsSubclassOf(typeof(AggregateRoot)))
@@ -64,18 +45,17 @@ public sealed class DomainStructureTests
             aggregateRoots.Select(type => type.FullName).Order(StringComparer.Ordinal));
     }
 
-    // "Rules/: one internal sealed record per invariant, named for what must hold (...Rule)."
+    // "One internal sealed record per invariant, in Rules/, named for what must hold (...Rule)."
     [Fact]
     public void Business_rules_are_internal_sealed_records_named_Rule_in_their_aggregate_s_Rules_folder()
     {
         var rules = Codebase.Modules.SelectMany(module => module.CoreTypes.Select(type => (module, type)))
-            .Where(found => typeof(IBusinessRule).IsAssignableFrom(found.type) || found.type.Namespace?.EndsWith(".Rules", StringComparison.Ordinal) == true)
+            .Where(found => typeof(IBusinessRule).IsAssignableFrom(found.type) || found.type.Name.EndsWith("Rule", StringComparison.Ordinal))
             .ToList();
 
         var wrong = rules
             .Where(found => !typeof(IBusinessRule).IsAssignableFrom(found.type)
-                || !found.type.IsInDomain(found.module)
-                || found.type.Namespace?.EndsWith(".Rules", StringComparison.Ordinal) != true
+                || !found.type.IsInARulesFolder(found.module)
                 || found.type.IsPublic
                 || !found.type.IsSealed
                 || !found.type.IsRecord()
@@ -128,28 +108,12 @@ public sealed class DomainStructureTests
         Assert.Empty(readers);
     }
 
-    private static bool FitsTheLayout(Type type, AppModule module)
-    {
-        var domain = $"{module.CoreNamespace}.Domain";
-        var below = type.Namespace == domain ? [] : type.Namespace![(domain.Length + 1)..].Split('.');
-        return below switch
-        {
-            [] => type.IsInterface,
-            ["Policies"] => true,
-            [var folder] => HasRoot(folder),
-            [var folder, "Rules"] => HasRoot(folder),
-            _ => false,
-        };
-
-        bool HasRoot(string folder) => module.Core.GetType($"{domain}.{folder}.{folder[..^1]}") is not null;
-    }
-
     // Rules read only their own fields to pick the error, so an uninitialized instance is enough.
     private static Error ErrorOf(Type rule) => ((IBusinessRule)RuntimeHelpers.GetUninitializedObject(rule)).Error;
 
     private static IEnumerable<Error> ErrorsOfItsAggregate(Type rule)
     {
-        var folder = rule.Namespace![..^".Rules".Length];
+        var folder = rule.FeatureOfRule();
         var aggregate = folder[(folder.LastIndexOf('.') + 1)..^1];
         return rule.Assembly.GetType($"{folder}.{aggregate}Errors")?
             .GetFields(BindingFlags.Public | BindingFlags.Static)

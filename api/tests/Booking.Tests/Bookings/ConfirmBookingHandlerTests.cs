@@ -1,9 +1,8 @@
-using Csiusa.Booking.Core.Application;
-using Csiusa.Booking.Core.Domain.Bookings;
+using Csiusa.Booking.Core.Bookings;
 using Csiusa.IntegrationEvents.Booking;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Csiusa.Booking.Tests.Application;
+namespace Csiusa.Booking.Tests.Bookings;
 
 // The handler called directly, as IntegrationEventTests says: "a unit test checks the returned tuple without a bus".
 public sealed class ConfirmBookingHandlerTests

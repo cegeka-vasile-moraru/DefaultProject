@@ -5,9 +5,10 @@ namespace Csiusa.Architecture.Tests;
 // actually uses, including types that arrive through another package.
 public sealed class DependencyTests
 {
-    // "Core holds the business logic: no EF Core, no ASP.NET Core." Mapperly and BuildingBlocks/Http stay in Infra.
+    // "Core holds the business logic: no EF Core, no ASP.NET Core." Mapperly, BuildingBlocks/Http and
+    // BuildingBlocks/Database stay in Infra.
     private static readonly string[] TechnicalAssemblies =
-        ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Riok.Mapperly", "Csiusa.Http"];
+        ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql", "Riok.Mapperly", "Csiusa.Http", "Csiusa.Database"];
 
     // "It may use Wolverine"; "ErrorOr and FluentValidation are the only packages Core may use besides Wolverine".
     private static readonly string[] CorePackages = ["WolverineFx", "ErrorOr", "FluentValidation"];
@@ -40,7 +41,7 @@ public sealed class DependencyTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Core_code_uses_no_EF_Core_ASP_NET_Core_Npgsql_Mapperly_or_Http(string module)
+    public void Core_code_uses_no_EF_Core_ASP_NET_Core_Npgsql_Mapperly_Http_or_Database(string module)
     {
         var used = Codebase.Module(module).Core.GetReferencedAssemblies()
             .Select(assembly => assembly.Name ?? "")
@@ -124,6 +125,21 @@ public sealed class DependencyTests
         Assert.Empty(project.ProjectReferences);
         Assert.Empty(project.Packages);
         Assert.Empty(project.FrameworkReferences);
+    }
+
+    // The connection string and the startup migrations, for the modules that have a DbContext and for the host.
+    [Fact]
+    public void Database_references_nothing_but_EF_Core_and_ASP_NET_Core_and_only_the_host_and_Infra_projects_reference_it()
+    {
+        var project = Codebase.Project("Database");
+        var referencing = Codebase.Projects
+            .Where(other => other.ProjectReferences.Contains("Database"))
+            .Select(other => other.Name);
+
+        Assert.Empty(project.ProjectReferences);
+        Assert.Equal("Microsoft.EntityFrameworkCore.Relational", Assert.Single(project.Packages));
+        Assert.Equal("Microsoft.AspNetCore.App", Assert.Single(project.FrameworkReferences));
+        Assert.All(referencing, name => Assert.True(name == "Api" || name.EndsWith(".Infra", StringComparison.Ordinal), name));
     }
 
     // "Validating commands": BuildingBlocks/Validation is Wolverine middleware turning FluentValidation failures

@@ -20,7 +20,6 @@ services:
       dockerfile: api/Api.Dockerfile
     environment:
       ConnectionStrings__appdb: Host=postgres;Database=appdb;Username=app;Password=app-local-only
-      Database__MigrateOnStartup: "true"
     depends_on:
       postgres:
         condition: service_healthy

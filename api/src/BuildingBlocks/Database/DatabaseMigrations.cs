@@ -1,34 +1,19 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
-namespace Csiusa.Api;
+namespace Csiusa.Database;
 
-// Database:MigrateOnStartup applies a module's EF Core migrations as the host starts, in a span of its own, so
-// startup work shows in traces with each SQL statement beneath it. Registered after AddServiceDefaults and before
-// UseWolverine: hosted services start in that order, so tracing is already on and no handler runs on an old schema.
-internal static class DatabaseMigrations
+// ADR-0008: the host applies every module's EF Core migrations as it starts, in every environment, each in a span of
+// its own, so startup work shows in traces with each SQL statement beneath it. A failed migration stops the host. The
+// ADR says why the order in Program.cs matters, and what every migration must allow for (rolling deploys, locks).
+public static class DatabaseMigrations
 {
-    internal const string ActivitySourceName = "Csiusa.Api.Migrations";
+    internal static readonly ActivitySource ActivitySource = new("Csiusa.Api.Migrations");
 
-    internal static readonly ActivitySource ActivitySource = new(ActivitySourceName);
-
-    // Returns the connection string of the database the modules and Wolverine share. migrateOnStartup registers each
-    // module's DbContext migrations (AddMigration<TContext>), only when Database:MigrateOnStartup is on: local dev,
-    // tests and docker-compose. Deployed environments should apply migrations as a pipeline step instead (still to
-    // decide with the CD pipeline). Call it before AddMessaging, which calls UseWolverine.
-    public static string AddDatabase(this WebApplicationBuilder builder, Action<IServiceCollection> migrateOnStartup)
-    {
-        var connectionString = builder.Configuration.GetConnectionString("appdb")
-            ?? throw new InvalidOperationException("Connection string 'appdb' is missing.");
-
-        if (builder.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
-        {
-            migrateOnStartup(builder.Services);
-        }
-
-        return connectionString;
-    }
-
+    // A module calls this once for every DbContext it owns.
     public static IServiceCollection AddMigration<TContext>(this IServiceCollection services) where TContext : DbContext =>
         services.AddHostedService(provider => new MigrationHostedService<TContext>(
             provider.GetRequiredService<IServiceScopeFactory>(),

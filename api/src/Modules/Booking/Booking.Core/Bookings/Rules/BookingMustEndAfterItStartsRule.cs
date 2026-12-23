@@ -1,7 +1,7 @@
 using Csiusa.DomainModel;
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Domain.Bookings.Rules;
+namespace Csiusa.Booking.Core.Bookings.Rules;
 
 internal sealed record BookingMustEndAfterItStartsRule(DateTimeOffset StartsAt, DateTimeOffset EndsAt) : IBusinessRule
 {

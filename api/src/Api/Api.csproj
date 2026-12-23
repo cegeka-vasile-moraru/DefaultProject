@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\aspire\ServiceDefaults\ServiceDefaults.csproj" />
+    <ProjectReference Include="..\BuildingBlocks\Database\Database.csproj" />
     <ProjectReference Include="..\BuildingBlocks\Time\Time.csproj" />
     <ProjectReference Include="..\BuildingBlocks\Validation\Validation.csproj" />
     <ProjectReference Include="..\Modules\Identity\Identity.Infra\Identity.Infra.csproj" />

@@ -28,6 +28,8 @@ public static class Codebase
 
     public static Assembly IntegrationEvents => Load("IntegrationEvents");
 
+    public static Assembly Database => Load("Database");
+
     public static Assembly Http => Load("Http");
 
     public static Assembly DomainModel => Load("DomainModel");
@@ -40,6 +42,7 @@ public static class Codebase
     public static IEnumerable<Type> Types => Modules
         .SelectMany(module => module.Types)
         .Concat(TypesOf(IntegrationEvents))
+        .Concat(TypesOf(Database))
         .Concat(TypesOf(Http))
         .Concat(TypesOf(DomainModel))
         .Concat(TypesOf(Time))

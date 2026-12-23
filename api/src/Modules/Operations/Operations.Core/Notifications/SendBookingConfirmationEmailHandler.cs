@@ -2,7 +2,7 @@ using Csiusa.IntegrationEvents.Booking;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
-namespace Csiusa.Operations.Core.Application;
+namespace Csiusa.Operations.Core.Notifications;
 
 // Runs after the Booking transaction commits, in its own transaction, from a durable local queue.
 public static class SendBookingConfirmationEmailHandler

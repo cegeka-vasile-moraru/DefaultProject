@@ -1,3 +1,4 @@
+using Csiusa.Database;
 using Csiusa.Validation;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
@@ -5,13 +6,12 @@ using Wolverine.Postgresql;
 
 namespace Csiusa.Api;
 
-// ADR-0003: Wolverine is both mediator and message bus, on durable local queues with no broker.
 internal static class Messaging
 {
-    // addModules registers each module with Wolverine (Add<Module>Module).
-    public static void AddMessaging(this WebApplicationBuilder builder, string connectionString,
-        Action<WolverineOptions> addModules)
+    public static void AddMessaging(this WebApplicationBuilder builder)
     {
+        var connectionString = builder.Configuration.GetAppDbConnectionString();
+
         builder.Host.UseWolverine(opts =>
         {
             opts.PersistMessagesWithPostgresql(connectionString, "wolverine");
@@ -36,8 +36,6 @@ internal static class Messaging
             // ADR-0006: a command's FluentValidation validators run before its handler, and their failures come back
             // to the endpoint as ErrorOr validation errors, like a domain rule's.
             opts.UseCommandValidation();
-
-            addModules(opts);
         });
     }
 }

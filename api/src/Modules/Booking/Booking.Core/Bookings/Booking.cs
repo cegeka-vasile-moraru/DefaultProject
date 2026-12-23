@@ -1,8 +1,8 @@
-using Csiusa.Booking.Core.Domain.Bookings.Rules;
+using Csiusa.Booking.Core.Bookings.Rules;
 using Csiusa.DomainModel;
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Domain.Bookings;
+namespace Csiusa.Booking.Core.Bookings;
 
 // Placeholder shape: the real aggregate boundary is still open
 // ("Decide Booking aggregate boundaries"). Keep it thin until that lands.

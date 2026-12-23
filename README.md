@@ -132,15 +132,30 @@ Every module has a Core and an Infra project (ADR-0008); the domain model follow
 ```
 api/src/Modules/Booking/
 ├── Booking.Core/              domain and use cases: no EF Core, no ASP.NET Core
-│   ├── Domain/                one folder per aggregate (Bookings/): root, errors, repository interface, Rules/
-│   └── Application/           commands, their validators and their Wolverine handlers (use cases)
+│   ├── Bookings/              one folder per feature: entity, errors, repository interface, use cases
+│   │   ├── ConfirmBooking.cs  one file per use case: the command or query, its validator and its Wolverine handler
+│   │   └── Rules/             all business rules, one file each
+│   └── BookingCore.cs         AddBookingCore registers Core's own services
 └── Booking.Infra/             everything technical
     ├── Api/                   minimal API endpoints, their Mapperly mapper, Booking.http (a request per endpoint)
     ├── Contracts/             DTOs: API requests and responses
-    ├── DAL/                   DbContext, repository implementations, Migrations/ (Postgres schema booking)
+    ├── DAL/                   DbContext, repository implementations, Migrations/ (Postgres schema booking); BookingDatabase.cs registers them
     ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
+    ├── BookingInfra.cs        AddBookingInfra registers Infra's own services
     └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's only entry points
-api/src/BuildingBlocks/        shared by the modules: DomainModel, IntegrationEvents, Http, Time, Validation
+api/src/BuildingBlocks/        shared by the modules: Database, DomainModel, IntegrationEvents, Http, Time, Validation
+```
+
+Core is a simple vertical slice, without `Domain/` or `Application/` folders: `CoreTests` hold the rule, ADR-0008 says why
+and when a module needs those two as projects.
+
+Each project registers its own services in one method. Infra does it in two steps, because it is also the module's
+entry point:
+
+```
+Program.cs ──► AddBookingModule                Infra, step 1: only calls each project's registration
+                 ├──► AddBookingCore           Core: handlers, validators
+                 └──► AddBookingInfra          Infra, step 2: its own services (AddBookingDatabase, other adapters)
 ```
 
 ### 6. Inside the web app

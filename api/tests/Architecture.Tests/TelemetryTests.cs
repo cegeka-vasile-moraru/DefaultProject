@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Csiusa.Architecture.Tests;
 
 // ADR-0007, telemetry. A module's spans and metrics come from one public static <Module>Telemetry class in
-// Core/Application, its ActivitySource and Meter both named Csiusa.<Module>, its metrics csiusa.<module>.<name>
+// Core, in a feature folder, its ActivitySource and Meter both named Csiusa.<Module>, its metrics csiusa.<module>.<name>
 // (BookingTelemetry, csiusa.booking.bookings.confirmed). Its spans are children of Wolverine's span for the message.
 // Tags carry ids and error codes, never personal data; an expected failure (ErrorOr) is a tag, not an error status.
 public sealed class TelemetryTests
@@ -31,10 +31,10 @@ public sealed class TelemetryTests
         Assert.Empty(wrong);
     }
 
-    // "A module's spans and metrics come from one public static <Module>Telemetry class in Core/Application, its
+    // "A module's spans and metrics come from one public static <Module>Telemetry class in Core, its
     // ActivitySource and Meter both named Csiusa.<Module>, its metrics csiusa.<module>.<name>."
     [Fact]
-    public void A_module_s_spans_and_metrics_come_from_its_Telemetry_class_in_Core_Application()
+    public void A_module_s_spans_and_metrics_come_from_its_Telemetry_class_in_Core()
     {
         var checkedAny = false;
         foreach (var module in Codebase.Modules)
@@ -50,7 +50,8 @@ public sealed class TelemetryTests
             checkedAny = true;
             var telemetry = Assert.Single(declaring);
             var name = $"Csiusa.{module.Name}";
-            Assert.Equal($"{module.CoreNamespace}.Application.{module.Name}Telemetry", telemetry.FullName);
+            Assert.Equal($"{module.Name}Telemetry", telemetry.Name);
+            Assert.True(telemetry.IsInAFeatureFolder(module), $"{telemetry.FullName} is not in a feature folder of Core.");
             Assert.True(telemetry is { IsPublic: true, IsAbstract: true, IsSealed: true }, $"{telemetry.Name} is not public static.");
             Assert.All(Values<ActivitySource>(telemetry), source => Assert.Equal(name, source.Name));
             Assert.All(Values<Meter>(telemetry), meter => Assert.Equal(name, meter.Name));

@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Csiusa.Operations.Core.Application;
+using Csiusa.Operations.Core.Notifications;
 using Csiusa.Time;
 using JasperFx.CommandLine;
 using Microsoft.AspNetCore.Hosting;

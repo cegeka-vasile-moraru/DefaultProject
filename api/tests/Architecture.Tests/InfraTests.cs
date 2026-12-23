@@ -5,24 +5,22 @@ namespace Csiusa.Architecture.Tests;
 // ADR-0008: Infra references its Core and is everything technical. Endpoints translate between DTOs and Core: a
 // request DTO becomes a command sent through Wolverine's IMessageBus, a domain object becomes a response DTO, and
 // domain types never leave the module through the API. Adding or changing an endpoint updates its request in
-// Api/<Module>.http, against {{baseUrl}}, in the same commit.
-//   Api/          minimal API endpoints, their Mapperly mappers, and <Module>.http: a request for every endpoint
-//   Contracts/    DTOs: API requests and responses
-//   DAL/          DbContext, repository implementations, Migrations/
-//   <Adapter>/    other technical adapters, one folder each (Operations.Infra/Email/)
-//   <Module>Module.cs
+// Api/<Module>.http, against {{baseUrl}}, in the same commit. Infra is internal but for what another assembly reaches:
+// <Module>Module, Contracts/, the DbContext, and each implementation of a Core interface (Wolverine's generated handler
+// code constructs both, and cannot construct an internal type). The README's "Inside a module" draws the folders.
 public sealed partial class InfraTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Infra_keeps_everything_but_its_Module_class_in_a_folder(string module)
+    public void Infra_keeps_everything_but_its_Module_and_Infra_classes_in_a_folder(string module)
     {
         var infra = Codebase.Module(module);
-        var atRoot = infra.InfraTypes.Where(type => type.Namespace == infra.InfraNamespace).Select(type => type.Name);
+        var atRoot = infra.InfraTypes.Where(type => type.Namespace == infra.InfraNamespace).Select(type => type.Name).ToList();
 
-        Assert.Equal($"{module}Module", Assert.Single(atRoot));
+        Assert.Contains($"{module}Module", atRoot);
+        Assert.Empty(atRoot.Except([$"{module}Module", $"{module}Infra"]));
     }
 
     // The host reaches endpoints only through Map<Module>Module, so nothing in Api/ is public.
@@ -32,6 +30,25 @@ public sealed partial class InfraTests
         var wrong = Codebase.Modules
             .SelectMany(module => module.InfraTypes.Where(type => type.Namespace == $"{module.InfraNamespace}.Api"))
             .Where(type => type.IsPublic || !type.IsStaticClass())
+            .Select(type => type.FullName);
+
+        Assert.Empty(wrong);
+    }
+
+    // "Infra is internal but for what another assembly reaches." Wolverine generates handler code in the host, and it
+    // throws InvalidServiceLocationException for a dependency whose concrete type is internal, so a repository or
+    // adapter implementing a Core interface stays public. DAL/Migrations/ is dotnet ef's output, public as generated.
+    [Fact]
+    public void Infra_types_are_internal_but_for_what_another_assembly_reaches()
+    {
+        var wrong = Codebase.Modules
+            .SelectMany(module => module.InfraTypes
+                .Where(type => type.IsPublic
+                    && type.Name != $"{module.Name}Module"
+                    && type.Namespace != $"{module.InfraNamespace}.Contracts"
+                    && type.Namespace != $"{module.InfraNamespace}.DAL.Migrations"
+                    && type.BaseType?.FullName != "Microsoft.EntityFrameworkCore.DbContext"
+                    && !module.CoreTypes.Any(port => port.IsInterface && port.IsAssignableFrom(type))))
             .Select(type => type.FullName);
 
         Assert.Empty(wrong);

@@ -10,13 +10,16 @@ namespace Csiusa.Architecture.Tests;
 //      (aggregates, business rules) BuildingBlocks/DomainModel; one that needs the current time BuildingBlocks/Time.
 //      A Core whose use cases can fail references ErrorOr; its Infra then references BuildingBlocks/Http for
 //      ToProblem(), and Riok.Mapperly (ExcludeAssets="runtime" PrivateAssets="all") once it has DTOs to map. A Core
-//      with command validators references FluentValidation, and its Infra FluentValidation.DependencyInjectionExtensions.
-//   2. Add <Module>Module.cs to Infra with Add<Module>Module (DbContext and its health check, repositories, adapters,
-//      opts.Discovery.IncludeAssembly for the Core assembly once it has a handler, AddValidatorsFromAssemblyContaining
-//      once it has validators) and Map<Module>Module. Once it has endpoints, add Api/<Module>.http beside them, with a
-//      request for each.
-//   3. Reference the Infra project from api/src/Api, call both methods in Program.cs, and register there the
-//      migrations of every DbContext the module owns (AddMigration<TContext>).
+//      with command validators references FluentValidation. CoreTests check its folders.
+//   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module. Each project registers its own
+//      services in one method, and Add<Module>Module only calls those: Core's Add<Module>Core, in
+//      <Module>Core.cs once it has a handler (ConfigureWolverine with opts.Discovery.IncludeAssembly,
+//      and each command's validator); then Infra's Add<Module>Infra, in <Module>Infra.cs once it has a service of its
+//      own (adapters, and Add<Module>Database). Add<Module>Database, in DAL/<Module>Database.cs, comes with the first
+//      DbContext (the DbContext, its health check, AddMigration<TContext> from BuildingBlocks/Database, the
+//      repositories). Once it has endpoints, add Api/<Module>.http beside them, with a request for each.
+//   3. Reference the Infra project from api/src/Api. In Program.cs, call Add<Module>Module between AddApi and
+//      AddMessaging, and Map<Module>Module.
 //   4. Add both projects to Csiusa.slnx under 2. Modules/<Module>/.
 //   5. Once its Core has logic of its own, add api/tests/<Module>.Tests to Csiusa.slnx under 4. Tests.
 //   6. Add the module to the README's diagrams: the component diagram as "<Module> module", and the module diagram.

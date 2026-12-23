@@ -1,5 +1,4 @@
-using Csiusa.Booking.Core.Application;
-using Csiusa.Booking.Core.Domain.Bookings;
+using Csiusa.Booking.Core.Bookings;
 using Csiusa.IntegrationEvents.Booking;
 using ErrorOr;
 using Microsoft.Extensions.DependencyInjection;

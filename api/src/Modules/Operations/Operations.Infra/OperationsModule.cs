@@ -1,22 +1,17 @@
-using Csiusa.Operations.Core.Application;
+using Csiusa.Operations.Core;
 using Csiusa.Operations.Infra.Api;
-using Csiusa.Operations.Infra.Email;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using Wolverine;
+using Microsoft.Extensions.Hosting;
 
 namespace Csiusa.Operations.Infra;
 
-// The module's only entry points: the API host calls AddOperationsModule and MapOperationsModule.
 public static class OperationsModule
 {
-    public static WolverineOptions AddOperationsModule(this WolverineOptions opts)
+    public static IHostApplicationBuilder AddOperationsModule(this IHostApplicationBuilder builder)
     {
-        opts.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
-
-        // Message handlers live in Operations.Core.
-        opts.Discovery.IncludeAssembly(typeof(SendBookingConfirmationEmailHandler).Assembly);
-        return opts;
+        builder.Services.AddOperationsCore();
+        builder.Services.AddOperationsInfra();
+        return builder;
     }
 
     public static IEndpointRouteBuilder MapOperationsModule(this IEndpointRouteBuilder app) => app.MapOperationsEndpoints();

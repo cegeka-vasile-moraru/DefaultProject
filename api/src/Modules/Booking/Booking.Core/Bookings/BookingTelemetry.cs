@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Diagnostics.Metrics;
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Application;
+namespace Csiusa.Booking.Core.Bookings;
 
 // The Booking module's own spans and metrics. ServiceDefaults exports every Csiusa.* source and meter, so nothing
 // else registers them. Tags carry ids and error codes, never personal data.

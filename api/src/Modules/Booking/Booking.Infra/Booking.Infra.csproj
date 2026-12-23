@@ -6,7 +6,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <!-- Source generator: mapping code is written at build time, so nothing of Mapperly ships at runtime. -->
@@ -15,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/Database/Database.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/Http/Http.csproj" />
     <ProjectReference Include="../Booking.Core/Booking.Core.csproj" />
   </ItemGroup>

@@ -2,18 +2,22 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Wolverine;
 
 namespace Csiusa.Architecture.Tests;
 
-// ADR-0008: a module plugs into the host through two methods of one class. Steps 2 and 3 of adding a module
-// (all the steps: ModuleLayoutTests):
-//   2. Add <Module>Module.cs to Infra with Add<Module>Module and Map<Module>Module (and its validators).
-//   3. Reference the Infra project from api/src/Api, call both methods in Program.cs, and register there the
-//      migrations of every DbContext the module owns.
+// ADR-0008: a module plugs into the host through the two methods of one class: Add<Module>Module, which registers
+// everything the module needs by calling each of its projects' own registration, and Map<Module>Module. These tests
+// check steps 2 and 3 of adding a module (ModuleLayoutTests).
 public sealed class ModuleEntryPointTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
+
+    public static TheoryData<string> ModulesWithDbContexts =>
+        [.. Codebase.Modules.Where(module => DbContexts(module.Name).Any()).Select(module => module.Name)];
 
     public static TheoryData<string> ModulesWithHandlers =>
         [.. Codebase.Modules.Where(module => module.CoreTypes.Any(type => type.IsHandler())).Select(module => module.Name)];
@@ -29,24 +33,47 @@ public sealed class ModuleEntryPointTests
 
         Assert.NotNull(entry);
         Assert.True(entry.IsPublic && entry.IsStaticClass(), $"{entry} is not a public static class");
-        AssertExtendsAndReturns(entry, $"Add{module}Module", typeof(WolverineOptions));
+        AssertExtendsAndReturns(entry, $"Add{module}Module", typeof(IHostApplicationBuilder));
         AssertExtendsAndReturns(entry, $"Map{module}Module", typeof(IEndpointRouteBuilder));
     }
 
-    // A DbContext without AddMigration<...>() would never be migrated by Database:MigrateOnStartup.
+    // "registers the DbContext, its health check and its migrations": a DbContext without AddMigration<...>() would
+    // never be migrated.
+    [Theory]
+    [MemberData(nameof(ModulesWithDbContexts))]
+    public void A_module_registers_each_DbContext_with_a_health_check_and_its_migrations(string module)
+    {
+        var services = AddModule(module);
+
+        var migrated = services
+            .Where(service => service.ServiceType == typeof(IHostedService))
+            .Select(service => service.ImplementationFactory?.GetType().GenericTypeArguments[^1])
+            .Where(hosted => hosted is { IsGenericType: true, Name: "MigrationHostedService`1" })
+            .Select(hosted => hosted!.GenericTypeArguments[0]);
+        Assert.Equal(DbContexts(module), migrated);
+        Assert.All(DbContexts(module), dbContext => Assert.Contains(services, service => service.ServiceType == dbContext));
+        Assert.Contains(services, service => service.ServiceType == typeof(HealthCheckService));
+    }
+
+    // Hosted services start in the order they are registered: tracing (AddApi), every module's migrations, then
+    // Wolverine (AddMessaging). A module added after AddMessaging could handle messages on an old schema.
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Program_cs_adds_maps_and_migrates_the_module(string module)
+    public void The_host_adds_the_module_between_AddApi_and_AddMessaging_and_maps_it(string module)
     {
         var program = File.ReadAllText(Path.Combine(Codebase.Src, "Api", "Program.cs"));
-        var dbContexts = Codebase.Module(module).Infra.GetTypes()
-            .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DbContext)))
-            .Select(type => type.Name);
 
-        Assert.Contains($".Add{module}Module(", program, StringComparison.Ordinal);
+        var api = program.IndexOf("builder.AddApi(", StringComparison.Ordinal);
+        var added = program.IndexOf($"builder.Add{module}Module(", StringComparison.Ordinal);
+        var messaging = program.IndexOf("builder.AddMessaging(", StringComparison.Ordinal);
+
+        Assert.True(api >= 0 && added > api && messaging > added,
+            $"AddApi at {api}, Add{module}Module at {added}, AddMessaging at {messaging}");
         Assert.Contains($".Map{module}Module(", program, StringComparison.Ordinal);
-        Assert.All(dbContexts, dbContext => Assert.Contains($"AddMigration<{dbContext}>()", program, StringComparison.Ordinal));
     }
+
+    private static IEnumerable<Type> DbContexts(string module) =>
+        Codebase.Module(module).Infra.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(DbContext)));
 
     // "opts.Discovery.IncludeAssembly for the Core assembly once it has a handler": Wolverine scans only the
     // assemblies it is given, and an integration event no handler is found for is dropped without an error.
@@ -56,32 +83,66 @@ public sealed class ModuleEntryPointTests
     {
         await using var options = new WolverineOptions();
 
-        AddModule(module, options);
+        // ConfigureWolverine registers its lambda as an extension instance, which Wolverine applies as it starts.
+        foreach (var extension in AddModule(module).Select(service => service.ImplementationInstance).OfType<IWolverineExtension>())
+        {
+            extension.Configure(options);
+        }
 
         Assert.Contains(Codebase.Module(module).Core, options.Assemblies);
     }
 
-    // "Its Infra registers them in Add<Module>Module": the validation middleware runs only the validators
+    // "Its Core registers them in Add<Module>Core": the validation middleware runs only the validators
     // the container knows, so an unregistered one never runs.
     [Theory]
     [MemberData(nameof(ModulesWithValidators))]
-    public async Task A_module_whose_Core_has_validators_registers_them(string module)
+    public void A_module_whose_Core_has_validators_registers_them(string module)
     {
-        await using var options = new WolverineOptions();
-
-        AddModule(module, options);
+        var services = AddModule(module);
 
         var unregistered = Codebase.Module(module).CoreTypes
             .SelectMany(type => type.ValidatorInterfaces())
-            .Where(validator => !options.Services.Any(service => service.ServiceType == validator))
+            .Where(validator => !services.Any(service => service.ServiceType == validator))
             .Select(validator => validator.ToString());
         Assert.Empty(unregistered);
     }
 
-    private static void AddModule(string module, WolverineOptions options)
+    // "One registration per project": Add<Module>Module registers nothing itself, only what Core's
+    // Add<Module>Core and Infra's Add<Module>Infra do. A project with nothing to register has neither.
+    [Theory]
+    [MemberData(nameof(Modules))]
+    public void Add_Module_registers_only_what_each_project_registers(string module)
     {
+        var builder = CreateBuilder();
+        var (core, infra) = (Codebase.Module(module).Core, Codebase.Module(module).Infra);
+
+        Register(core.GetType($"Csiusa.{module}.Core.{module}Core")?.GetMethod($"Add{module}Core"));
+        Register(infra.GetType($"Csiusa.{module}.Infra.{module}Infra")?.GetMethod($"Add{module}Infra"));
+
+        Assert.Equal(
+            builder.Services.Select(service => service.ServiceType),
+            AddModule(module).Select(service => service.ServiceType));
+
+        void Register(MethodInfo? add) => add?.Invoke(null, [.. add.GetParameters().Select(parameter =>
+            parameter.ParameterType == typeof(IServiceCollection) ? (object)builder.Services : builder.Configuration)]);
+    }
+
+    // Everything Add<Module>Module registers.
+    private static IServiceCollection AddModule(string module)
+    {
+        var builder = CreateBuilder();
+
         var add = Codebase.Module(module).Infra.GetType($"Csiusa.{module}.Infra.{module}Module")!.GetMethod($"Add{module}Module")!;
-        add.Invoke(null, [options, .. add.GetParameters().Skip(1).Select(RegistrationOnlyArgument)]);
+        add.Invoke(null, [builder]);
+        return builder.Services;
+    }
+
+    // Registering opens no connection, so a placeholder connection string is enough.
+    private static HostApplicationBuilder CreateBuilder()
+    {
+        var builder = Host.CreateEmptyApplicationBuilder(null);
+        builder.Configuration["ConnectionStrings:appdb"] = "Host=registration-only";
+        return builder;
     }
 
     // Both methods extend the builder they configure and return it, so the host can chain them.
@@ -94,10 +155,4 @@ public sealed class ModuleEntryPointTests
         Assert.Equal(builder, method.GetParameters()[0].ParameterType);
         Assert.Equal(builder, method.ReturnType);
     }
-
-    // Registering services opens no connection, so a placeholder connection string is enough.
-    private static object RegistrationOnlyArgument(ParameterInfo parameter) =>
-        parameter.ParameterType == typeof(string)
-            ? "Host=registration-only"
-            : throw new NotSupportedException($"No placeholder for {parameter.Name} ({parameter.ParameterType}).");
 }

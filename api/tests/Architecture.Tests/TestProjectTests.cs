@@ -5,8 +5,8 @@ namespace Csiusa.Architecture.Tests;
 // The test projects:
 //   api/tests/
 //   ├── Booking.Tests/        unit tests of Booking.Core: no database, no Docker
-//   │   ├── Domain/Bookings/  business rules, through the aggregate root (Booking.Confirm)
-//   │   ├── Application/      handlers called directly, with in-memory fakes (InMemoryBookingRepository)
+//   │   ├── Bookings/         one folder per feature, as in Core: business rules, through the aggregate root
+//   │   │                     (Booking.Confirm), and handlers called directly, with in-memory fakes
 //   │   └── BookingTestData.cs  the fixed Now, valid ids and a valid command to vary
 //   ├── Api.Tests/            the API host against a real Postgres: HTTP and Wolverine, end to end
 //   │   ├── ApiFactory.cs     the host, its Postgres container, the fixed clock, the recorded emails
