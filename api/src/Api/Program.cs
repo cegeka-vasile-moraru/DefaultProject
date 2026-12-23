@@ -1,4 +1,4 @@
-using Csiusa.Api;
+using Csiusa.Api.ServiceRegistration;
 using Csiusa.Booking.Infra;
 using Csiusa.Identity.Infra;
 using Csiusa.Operations.Infra;

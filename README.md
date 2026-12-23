@@ -144,6 +144,7 @@ api/src/Modules/Booking/
     ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
     ├── BookingInfra.cs        AddBookingInfra registers Infra's own services
     └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's only entry points
+api/src/Api/                   the host: Program.cs, and ServiceRegistration/ for what it registers itself (HTTP, clock, Wolverine)
 api/src/BuildingBlocks/        shared by the modules: Database, DomainModel, IntegrationEvents, Http, Time, Validation
 ```
 

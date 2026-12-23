@@ -1,6 +1,6 @@
 using Scalar.AspNetCore;
 
-namespace Csiusa.Api;
+namespace Csiusa.Api.ServiceRegistration;
 
 internal static class HttpHosting
 {

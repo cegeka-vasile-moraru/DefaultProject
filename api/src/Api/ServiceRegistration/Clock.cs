@@ -1,6 +1,6 @@
 using Csiusa.Time;
 
-namespace Csiusa.Api;
+namespace Csiusa.Api.ServiceRegistration;
 
 internal static class Clock
 {
