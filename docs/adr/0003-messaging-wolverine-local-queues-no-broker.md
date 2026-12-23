@@ -1,6 +1,6 @@
 # Messaging: Wolverine on durable local queues, no message broker (for now)
 
-We need an async messaging layer to carry domain Events between contexts (Outbox/Inbox/Saga patterns established by the DDD research on issue #12) plus a replacement for MediatR's in-process command/query dispatch. We're adopting **Wolverine** (JasperFx, MIT) as both the in-process mediator and the message bus, running on its **local queues with no external broker**: every context that exchanges Events (Workshop, Booking, Notifications, and Identity once added) lives in the single `/api` process, so a broker adds infrastructure without adding reach. Moving to a broker later is mostly configuration (add a transport and routing rules), not a change to handler code.
+We need an async messaging layer to carry domain Events between contexts (Outbox/Inbox/Saga patterns established by the DDD research on issue #12) plus a replacement for MediatR's in-process command/query dispatch. We're adopting **Wolverine** (JasperFx, MIT) as both the in-process mediator and the message bus, running on its **local queues with no external broker**: every module that exchanges Events (Identity, Booking, Operations) lives in the single `/api` process, so a broker adds infrastructure without adding reach. Moving to a broker later is mostly configuration (add a transport and routing rules), not a change to handler code.
 
 ## Considered options
 
@@ -15,7 +15,7 @@ We need an async messaging layer to carry domain Events between contexts (Outbox
 - Cascading messages (a handler returns its follow-up event) let a consumer inform the producer of successful processing.
 - Replaces MediatR (`IMessageBus.InvokeAsync`), so one library covers both roles.
 
-Full capability reference: `docs/research/wolverine.md` (`research/wolverine` branch).
+Full capability reference: [wolverine.md](https://github.com/cegeka-vasile-moraru/DefaultProject/blob/research/wolverine/docs/research/wolverine.md), on the `research/wolverine` branch.
 
 ## Consequences
 

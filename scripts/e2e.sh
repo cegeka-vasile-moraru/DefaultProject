@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Browser end-to-end tests: the whole stack started from the Aspire AppHost (Postgres, API, BFF and
-# the Angular dev server), driven by Playwright's Chromium. Needs Docker and Node.
+# the Angular dev server), driven by Playwright's Chromium. Needs Docker, Node and the
+# Aspire CLI (https://aspire.dev); the tests download Chromium on their first local run.
 # Usage: scripts/e2e.sh   (CONFIGURATION=Debug scripts/e2e.sh to reuse a Debug build)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -16,8 +17,7 @@ fi
 
 dotnet build "$project" -c "$configuration"
 
-# CI: Chromium and the Linux libraries it needs (sudo on the runner). Locally the tests download
-# Chromium on their first run.
+# CI: Chromium and the Linux libraries it needs (sudo on the runner).
 if [ "${CI:-}" = "true" ]; then
   pwsh "ui/tests/EndToEnd.Tests/bin/$configuration/net10.0/playwright.ps1" install --with-deps chromium
 fi

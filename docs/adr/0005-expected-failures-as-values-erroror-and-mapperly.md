@@ -12,7 +12,7 @@ Use cases return their expected failures (validation, not found, conflict) as `E
 
 ## Consequences
 
-- `ErrorOr` is the one package Core may reference besides Wolverine. It is a plain value type; Core still has no EF Core and no ASP.NET Core.
+- Core may reference `ErrorOr` besides Wolverine (and FluentValidation, ADR-0006). It is a plain value type; Core still has no EF Core and no ASP.NET Core.
 - A handler must check for errors before adding anything to a repository: Wolverine's transaction middleware calls `SaveChanges` whenever the handler returns.
 - Failures detected only at commit (a duplicate key) still throw and become a 500. Turning one into a 409 needs an explicit check in the use case first.
 - Mapperly's unmapped-member diagnostics are warnings, and `TreatWarningsAsErrors` makes them fail the build. Nothing of Mapperly ships at runtime.
