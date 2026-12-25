@@ -128,7 +128,7 @@ public sealed class ModuleEntryPointTests
     }
 
     // Everything Add<Module>Module registers.
-    private static IServiceCollection AddModule(string module)
+    internal static IServiceCollection AddModule(string module)
     {
         var builder = CreateBuilder();
 

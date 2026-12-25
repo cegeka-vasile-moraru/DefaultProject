@@ -1,6 +1,8 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace Csiusa.Bff;
 
@@ -8,8 +10,10 @@ internal static class ClientRateLimiting
 {
     public static IServiceCollection AddClientRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
-        var limits = configuration.GetSection(ClientRateLimits.Section).Get<ClientRateLimits>()
-            ?? throw new InvalidOperationException($"Configuration section '{ClientRateLimits.Section}' is missing.");
+        services.AddOptions<ClientRateLimits>()
+            .Bind(configuration.GetSection(ClientRateLimits.Section))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return services.AddRateLimiter(options =>
         {
@@ -18,11 +22,15 @@ internal static class ClientRateLimiting
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    factory: _ => new FixedWindowRateLimiterOptions
+                    factory: _ =>
                     {
-                        PermitLimit = limits.PermitLimit,
-                        Window = limits.Window,
-                        QueueLimit = 0,
+                        var limits = context.RequestServices.GetRequiredService<IOptions<ClientRateLimits>>().Value;
+                        return new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = limits.PermitLimit,
+                            Window = limits.Window,
+                            QueueLimit = 0,
+                        };
                     }));
 
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -46,7 +54,9 @@ internal sealed class ClientRateLimits
 {
     public const string Section = "RateLimiting";
 
+    [Range(1, int.MaxValue)]
     public int PermitLimit { get; init; }
 
+    [Range(typeof(TimeSpan), "00:00:01", "1.00:00:00")]
     public TimeSpan Window { get; init; }
 }

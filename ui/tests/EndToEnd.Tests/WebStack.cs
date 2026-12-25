@@ -34,9 +34,11 @@ public sealed class WebStack : IAsyncLifetime
         Environment.SetEnvironmentVariable("MSBUILDDISABLENODEREUSE", "1");
 
         // No data volume: a test run never touches the dev database. A free port: a dev session may
-        // already have the Angular dev server on 4200.
+        // already have the Angular dev server on 4200. No Infisical: CI has no login for it,
+        // so the disposable database gets its password here.
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.AppHost>(
-            ["Postgres:DataVolume=false", $"Web:Port={FreePort()}"], cancellationToken);
+            ["Postgres:DataVolume=false", "Postgres:Password=postgres", $"Web:Port={FreePort()}", "Infisical:Environment="],
+            cancellationToken);
         _app = await appHost.BuildAsync(cancellationToken);
         await _app.StartAsync(cancellationToken);
 

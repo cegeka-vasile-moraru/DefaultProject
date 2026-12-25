@@ -11,11 +11,51 @@ Angular app behind a BFF.
 
 | Command | What it does |
 |---|---|
-| `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Needs Docker, Node and the [Aspire CLI](https://aspire.dev). |
+| `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Needs Docker, Node, the [Aspire CLI](https://aspire.dev) and an Infisical login ([Secrets](#secrets)). |
 | `scripts/dotnet-ci.sh` | The .NET checks exactly as CI runs them: locked restore, format, build, tests, EF model. Needs Docker. |
-| `scripts/e2e.sh` | The browser end-to-end tests: Playwright's Chromium drives the Angular app on the stack the AppHost starts. Needs what the AppHost needs. |
+| `scripts/e2e.sh` | The browser end-to-end tests: Playwright's Chromium drives the Angular app on the stack the AppHost starts. Needs what the AppHost needs, except Infisical. |
 | `scripts/web-ci.sh` | The Angular checks exactly as CI runs them: ESLint (angular-eslint and typescript-eslint, template accessibility included), Prettier, the build, Vitest. Needs Node. In `ui/web`, `npm run lint -- --fix` and `npm run format` fix what they can. |
 | `git config core.hooksPath .githooks` | Once per clone: turns on the pre-push hook, which checks the .NET format, the code rules, and the web lint and format before each `git push`. |
+
+### Secrets
+
+Secrets are managed in [Infisical](https://infisical.com), never committed. `.infisical.yaml` links this repo to
+its Infisical project; it holds only the project ID, so it is safe to commit. Install the
+[Infisical CLI](https://infisical.com/docs/cli/overview) and run `infisical login` once.
+
+The AppHost then loads the `dev` secrets each time it starts, from Rider or the terminal, and
+`aspire/AppHost/AppHost.cs` lists with `WithSecrets` which sections each project gets. To start without
+Infisical, add `-- --Infisical:Environment= --Postgres:Password=<password>` to the `dotnet run` command.
+
+The database password is `Postgres__Password`. Postgres sets it only when it creates the data volume: after
+changing it in Infisical, change it in the database too (`ALTER USER postgres PASSWORD '...'`), or the API can no
+longer connect.
+
+A secret is named after the configuration section that holds it, with `__` between the levels:
+
+| Belongs to | Name in Infisical | Example |
+|---|---|---|
+| A module | `<Module>__<Feature>__<Setting>` | `Operations__Email__ApiKey` |
+| The host or the BFF | `<Feature>__<Setting>` | `Auth0__ClientSecret` |
+| The AppHost only | `<Resource>__<Setting>` | `Postgres__Password` |
+
+- Spell each level like the options class: `<Module>__<Feature>` is its `Section`, `<Setting>` its property.
+- Use two underscores: `Operations_Email_ApiKey` is read as one unknown setting, and nothing reports it.
+- Leave the environment out: `Auth0__ClientSecret` has the same name in every environment, with its own value in
+  each. Never `PROD_...` or `..._DEV`.
+- A section `WithSecrets` does not list for a project never reaches it. Add the section there with its first secret.
+
+Each section is read into an options class that is validated at startup: a missing or invalid setting stops the
+app with an error that names it.
+
+Infisical and .NET name the environments differently. Infisical takes only the slug; any other spelling
+(`stage`, `production`) fails with a 404:
+
+| Environment | Infisical slug (`Infisical:Environment`, `--env`) | .NET (`ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT`) |
+|---|---|---|
+| Development | `dev` | `Development` |
+| Staging | `staging` | `Staging` |
+| Production | `prod` | `Production` |
 
 ## Architecture
 

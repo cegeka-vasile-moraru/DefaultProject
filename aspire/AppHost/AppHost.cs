@@ -1,13 +1,18 @@
 using System.Globalization;
 using Aspire.Hosting.ApplicationModel;
+using Csiusa.AppHost;
 using Microsoft.Extensions.Configuration;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
+await builder.AddInfisicalSecretsAsync();
+
 // The end-to-end tests start this AppHost too (ui/tests/EndToEnd.Tests). They pass
 // Postgres:DataVolume=false to use a disposable database separate from local development, and a free
 // Web:Port, so they don't collide with a dev session already on 4200.
-var postgres = builder.AddPostgres("postgres");
+// Without a password of ours, Aspire generates one and saves it on the developer's machine.
+var postgresPassword = builder.AddParameterFromConfiguration("postgres-password", "Postgres:Password", secret: true);
+var postgres = builder.AddPostgres("postgres", password: postgresPassword);
 if (builder.Configuration.GetValue("Postgres:DataVolume", defaultValue: true))
 {
     postgres.WithDataVolume()
@@ -17,10 +22,12 @@ if (builder.Configuration.GetValue("Postgres:DataVolume", defaultValue: true))
 var appdb = postgres.AddDatabase("appdb");
 
 var api = builder.AddDotnetProject("api", "../../api/src/Api/Api.csproj")
+    .WithSecrets("Booking", "Identity", "Operations", "Auth0:Domain", "Auth0:Audience")
     .WithReference(appdb)
     .WaitFor(appdb);
 
 var bff = builder.AddDotnetProject("bff", "../../ui/bff/Bff.csproj")
+    .WithSecrets("Auth0")
     .WithReference(api)
     .WaitFor(api);
 

@@ -7,7 +7,8 @@ namespace Csiusa.Architecture.Tests;
 // domain types never leave the module through the API. Adding or changing an endpoint updates its request in
 // Api/<Module>.http, against {{baseUrl}}, in the same commit. Infra is internal but for what another assembly reaches:
 // <Module>Module, Contracts/, the DbContext, and each implementation of a Core interface (Wolverine's generated handler
-// code constructs both, and cannot construct an internal type). The README's "Inside a module" draws the folders.
+// code constructs both, and cannot construct an internal type), with the options class its constructor takes.
+// The README's "Inside a module" draws the folders.
 public sealed partial class InfraTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
@@ -48,11 +49,21 @@ public sealed partial class InfraTests
                     && type.Namespace != $"{module.InfraNamespace}.Contracts"
                     && type.Namespace != $"{module.InfraNamespace}.DAL.Migrations"
                     && type.BaseType?.FullName != "Microsoft.EntityFrameworkCore.DbContext"
-                    && !module.CoreTypes.Any(port => port.IsInterface && port.IsAssignableFrom(type))))
+                    && !module.CoreTypes.Any(port => port.IsInterface && port.IsAssignableFrom(type))
+                    && !IsTakenByAPublicConstructor(type, module)))
             .Select(type => type.FullName);
 
         Assert.Empty(wrong);
     }
+
+    // A public constructor cannot take IOptions<T> of an internal T.
+    private static bool IsTakenByAPublicConstructor(Type options, AppModule module) =>
+        options.Name.EndsWith("Options", StringComparison.Ordinal)
+        && module.InfraTypes
+            .Where(type => type.IsPublic)
+            .SelectMany(type => type.GetConstructors())
+            .SelectMany(constructor => constructor.GetParameters())
+            .Any(parameter => parameter.ParameterType.GetGenericArguments().Contains(options));
 
     // "Domain types never leave the module through the API", and "a future Contracts project may not
     // reference Core": a DTO is built from values only.
