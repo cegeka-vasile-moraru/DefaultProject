@@ -49,12 +49,12 @@ Each section is read into an options class that is validated at startup: a missi
 app with an error that names it.
 
 Infisical and .NET name the environments differently. Infisical takes only the slug; any other spelling
-(`stage`, `production`) fails with a 404:
+(`staging`, `production`) fails with a 404:
 
 | Environment | Infisical slug (`Infisical:Environment`, `--env`) | .NET (`ASPNETCORE_ENVIRONMENT`, `DOTNET_ENVIRONMENT`) |
 |---|---|---|
 | Development | `dev` | `Development` |
-| Staging | `staging` | `Staging` |
+| Test | `test` | `Test` |
 | Production | `prod` | `Production` |
 
 ## Architecture
