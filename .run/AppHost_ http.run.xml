@@ -11,6 +11,7 @@
     <envs>
       <env name="ASPNETCORE_ENVIRONMENT" value="Development" />
       <env name="DOTNET_ENVIRONMENT" value="Development" />
+      <env name="ASPIRE_ALLOW_UNSECURED_TRANSPORT" value="true" />
       <env name="ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL" value="http://localhost:19133" />
       <env name="ASPIRE_RESOURCE_SERVICE_ENDPOINT_URL" value="http://localhost:20115" />
       <env name="DOTNET_LAUNCH_PROFILE" value="http" />
