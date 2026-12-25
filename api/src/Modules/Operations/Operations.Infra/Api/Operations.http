@@ -1,10 +1,13 @@
 # Operations module endpoints (OperationsEndpoints.cs and AdminEndpoints.cs, beside this file), for the Rider / IntelliJ HTTP Client.
-# Start the API through Aspire (aspire/AppHost) or `dotnet run --project api/src/Api`: both serve it on port 5025.
-# docker compose exposes only the BFF, which forwards /api to the API: use http://localhost:8080/api.
+# Start the AppHost (aspire/AppHost), which serves the API on port 5025. On its own the API has no database or Auth0 settings.
+# Not docker compose: it exposes only the BFF, which takes a session cookie and drops a token sent to it.
+# Outside /operations/admin a signed-in user is required: in Auth0, Applications > APIs > ours > Test shows an access token.
 @baseUrl = http://localhost:5025
+@accessToken = paste-one-here
 
 ### The module answers: 200
 GET {{baseUrl}}/operations
+Authorization: Bearer {{accessToken}}
 
 ### Every health check by name: 200, or 503 when one fails
 GET {{baseUrl}}/operations/admin/health

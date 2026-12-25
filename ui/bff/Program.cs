@@ -11,7 +11,8 @@ builder.AddSignIn();
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
-    .AddServiceDiscoveryDestinationResolver();
+    .AddServiceDiscoveryDestinationResolver()
+    .AddAccessTokenForwarding();
 
 var app = builder.Build();
 
@@ -35,7 +36,8 @@ app.MapGet("/api/config", (IConfiguration config, IHostEnvironment env) => Resul
 app.MapAuth();
 app.MapErrorSimulation();
 
-app.MapReverseProxy();
+// A route that asks for a signed-in user answers 401: by default it would redirect the call to a login page.
+app.MapReverseProxy().DisableCookieRedirect();
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

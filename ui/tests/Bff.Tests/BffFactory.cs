@@ -14,6 +14,9 @@ public sealed class BffFactory : WebApplicationFactory<Program>
 {
     public FakeAuth0 Auth0 { get; } = new();
 
+    // Where the BFF forwards /api to. Set it before the first client.
+    public Uri? ApiAddress { get; set; }
+
     // As the web app calls it: over https, because the session cookie is Secure, and with the header it always sends.
     public HttpClient CreateBrowser()
     {
@@ -48,6 +51,11 @@ public sealed class BffFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth0:Audience", FakeAuth0.Audience);
         builder.UseSetting("Auth0:ClientId", FakeAuth0.ClientId);
         builder.UseSetting("Auth0:ClientSecret", "client-secret");
+        if (ApiAddress is not null)
+        {
+            builder.UseSetting("services:api:http:0", ApiAddress.ToString());
+        }
+
         builder.ConfigureTestServices(services => services.Configure<OpenIdConnectOptions>(
             Auth0Constants.AuthenticationScheme, options => options.BackchannelHttpHandler = Auth0));
     }

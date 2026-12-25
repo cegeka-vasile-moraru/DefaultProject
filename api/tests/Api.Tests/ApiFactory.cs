@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Csiusa.Operations.Core.Notifications;
 using Csiusa.Time;
 using JasperFx.CommandLine;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -74,15 +75,26 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:appdb", _postgres.GetConnectionString());
+        builder.UseSetting("Auth0:Domain", TestTokens.Domain);
+        builder.UseSetting("Auth0:Audience", TestTokens.Audience);
         builder.ConfigureServices(services => services.RunWolverineInSoloMode());
         builder.ConfigureTestServices(services =>
         {
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+                options.Configuration = TestTokens.Configuration);
             services.AddSingleton<IEmailSender>(Emails);
             services.AddSingleton<IDateTimeProvider>(new DateTimeProvider(Clock));
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddInMemoryExporter(Telemetry.Spans));
             services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddInMemoryExporter(Telemetry.Metrics));
             services.ConfigureOpenTelemetryLoggerProvider(logging => logging.AddInMemoryExporter(Telemetry.Logs));
         });
+    }
+
+    // Every client is signed in; AuthenticationTests covers the ones that are not.
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Authorization = new("Bearer", TestTokens.Create());
     }
 
     async Task IAsyncLifetime.DisposeAsync()

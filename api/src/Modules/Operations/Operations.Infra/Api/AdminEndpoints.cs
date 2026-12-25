@@ -14,15 +14,15 @@ using Wolverine;
 namespace Csiusa.Operations.Infra.Api;
 
 // Checks a running system, in every environment: its health, and what each kind of error looks like in the browser,
-// the logs and the traces. No sign-in exists yet: before the first deployment this group must require the admin role
-// (ADR-0008).
+// the logs and the traces. Open to everyone for now: before the first deployment this group must require the admin role,
+// not only a sign-in (ADR-0008).
 internal static class AdminEndpoints
 {
     private static readonly TimeSpan SlowRequest = TimeSpan.FromSeconds(30);
 
     public static IEndpointRouteBuilder MapAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/operations/admin").WithTags("Admin");
+        var group = app.MapGroup("/operations/admin").WithTags("Admin").AllowAnonymous();
 
         group.MapGet("/health", async (HealthCheckService health, CancellationToken ct) =>
         {

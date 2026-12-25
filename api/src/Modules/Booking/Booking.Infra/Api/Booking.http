@@ -1,10 +1,13 @@
 # Booking module endpoints (BookingEndpoints.cs, beside this file), for the Rider / IntelliJ HTTP Client.
-# Start the API through Aspire (aspire/AppHost) or `dotnet run --project api/src/Api`: both serve it on port 5025.
-# docker compose exposes only the BFF, which forwards /api to the API: use http://localhost:8080/api.
+# Start the AppHost (aspire/AppHost), which serves the API on port 5025. On its own the API has no database or Auth0 settings.
+# Not docker compose: it exposes only the BFF, which takes a session cookie and drops a token sent to it.
+# A signed-in user is required: in Auth0, Applications > APIs > ours > Test shows an access token to paste here.
 @baseUrl = http://localhost:5025
+@accessToken = paste-one-here
 
 ### Confirm a Booking: 201. A new id each run, so the request can be repeated.
 POST {{baseUrl}}/bookings
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -22,12 +25,15 @@ Content-Type: application/json
 
 ### Read back the Booking confirmed above: 200
 GET {{baseUrl}}/bookings/{{bookingId}}
+Authorization: Bearer {{accessToken}}
 
 ### An unknown Booking: 404
 GET {{baseUrl}}/bookings/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{accessToken}}
 
 ### Ends before it starts: 400, Booking.TimeSlot.EndsBeforeStart
 POST {{baseUrl}}/bookings
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
@@ -41,6 +47,7 @@ Content-Type: application/json
 
 ### In the past and 10 hours long: 400 listing both Booking.StartsInThePast and Booking.TimeSlot.TooLong
 POST {{baseUrl}}/bookings
+Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {

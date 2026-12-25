@@ -21,6 +21,8 @@ services:
       dockerfile: api/Api.Dockerfile
     environment:
       ConnectionStrings__appdb: Host=postgres;Database=appdb;Username=app;Password=app-local-only
+      Auth0__Domain: ${Auth0__Domain:-auth0.invalid}
+      Auth0__Audience: ${Auth0__Audience:-made-up}
     depends_on:
       postgres:
         condition: service_healthy

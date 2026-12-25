@@ -18,4 +18,15 @@ public sealed class SignInTests(WebStack stack)
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Sign in" }))
             .ToHaveAttributeAsync("href", "/api/auth/login?returnUrl=%2Fadmin%2Ferrors");
     }
+
+    [Fact]
+    public async Task The_API_refuses_a_visitor_through_the_BFF()
+    {
+        await using var context = await stack.Browser.NewContextAsync(new() { BaseURL = stack.WebUrl.ToString() });
+
+        var response = await context.APIRequest.GetAsync($"/api/bookings/{Guid.NewGuid()}",
+            new() { Headers = [new("X-CSRF", "1")] });
+
+        Assert.Equal(401, response.Status);
+    }
 }

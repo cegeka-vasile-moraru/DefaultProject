@@ -8,6 +8,7 @@ internal static class ApiHost
     {
         builder.AddServiceDefaults();
         builder.AddHttp();
+        builder.AddTokenAuthentication();
         builder.AddClock();
     }
 }

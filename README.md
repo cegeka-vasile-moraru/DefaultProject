@@ -117,7 +117,8 @@ flowchart LR
     customer -- "signs in" --> auth0
     web -- "/api/*<br/>JSON over HTTPS, session cookie" --> bff
     bff -- "code for tokens, refresh" --> auth0
-    bff -- "forwards, /api removed<br/>HTTP" --> api
+    bff -- "forwards, /api removed<br/>HTTP, access token" --> api
+    api -- "signing keys" --> auth0
     api -- "Npgsql" --> db
     api -- "Notifications" --> email
 ```
@@ -194,7 +195,7 @@ api/src/Modules/Booking/
     ├── <Adapter>/             other technical adapters, one folder each (Operations.Infra/Email/)
     ├── BookingInfra.cs        AddBookingInfra registers Infra's own services
     └── BookingModule.cs       AddBookingModule / MapBookingModule, the module's only entry points
-api/src/Api/                   the host: Program.cs, and ServiceRegistration/ for what it registers itself (HTTP, clock, Wolverine)
+api/src/Api/                   the host: Program.cs, and ServiceRegistration/ for what it registers itself (HTTP, sign-in tokens, clock, Wolverine)
 api/src/BuildingBlocks/        shared by the modules: Database, DomainModel, IntegrationEvents, Http, Time, Validation
 ```
 
