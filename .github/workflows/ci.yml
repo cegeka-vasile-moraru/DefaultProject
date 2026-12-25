@@ -45,6 +45,10 @@ jobs:
         run: |
           curl -sSL https://aspire.dev/install.sh | bash
           echo "$HOME/.aspire/bin" >> "$GITHUB_PATH"
+      # The BFF calls the API over https and answers 502 when it does not trust the certificate. Exit code 4:
+      # not every program trusts it now, but .NET does.
+      - name: Trust the development certificate
+        run: dotnet dev-certs https --trust || [ $? -eq 4 ]
       # The AppHost starts Postgres (the runner's Docker), the API, the BFF and the Angular dev server;
       # Playwright's Chromium drives the app through them. The same script runs locally.
       - run: scripts/e2e.sh
