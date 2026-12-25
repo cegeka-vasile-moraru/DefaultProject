@@ -1,5 +1,4 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Csiusa.Bff.Tests;
 
@@ -9,8 +8,8 @@ public sealed class ErrorSimulationTests
     [Fact]
     public async Task The_second_call_gets_429_with_Retry_After_and_other_calls_still_work()
     {
-        await using var bff = new WebApplicationFactory<Program>();
-        var client = bff.CreateClient();
+        await using var bff = new BffFactory();
+        var client = bff.CreateBrowser();
 
         var first = await client.GetAsync("/api/operations/admin/errors/too-many-requests");
         var second = await client.GetAsync("/api/operations/admin/errors/too-many-requests");
@@ -24,9 +23,9 @@ public sealed class ErrorSimulationTests
     [Fact]
     public async Task An_API_that_is_down_is_a_502()
     {
-        await using var bff = new WebApplicationFactory<Program>();
+        await using var bff = new BffFactory();
 
-        var response = await bff.CreateClient().GetAsync("/api/operations/admin/errors/unreachable");
+        var response = await bff.CreateBrowser().GetAsync("/api/operations/admin/errors/unreachable");
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }

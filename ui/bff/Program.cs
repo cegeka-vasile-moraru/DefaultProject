@@ -1,4 +1,5 @@
 using Csiusa.Bff;
+using Csiusa.Bff.Auth;
 using Csiusa.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -6,6 +7,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddClientRateLimiting(builder.Configuration);
 builder.Services.AddErrorSimulation();
+builder.AddSignIn();
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
@@ -13,7 +15,12 @@ builder.Services.AddReverseProxy()
 
 var app = builder.Build();
 
+// Forwarded headers first: the limiter needs the real client, and sign-in the real host.
+app.UseForwardedHeaders();
 app.UseRateLimiter();
+app.UseCsrfHeader();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 
@@ -25,10 +32,10 @@ app.MapGet("/api/config", (IConfiguration config, IHostEnvironment env) => Resul
     features = config.GetSection("Ui:Features").Get<Dictionary<string, bool>>() ?? [],
 }));
 
+app.MapAuth();
 app.MapErrorSimulation();
 
 app.MapReverseProxy();
-
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

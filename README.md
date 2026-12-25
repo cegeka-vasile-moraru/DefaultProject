@@ -25,7 +25,8 @@ its Infisical project; it holds only the project ID, so it is safe to commit. In
 
 The AppHost then loads the `dev` secrets each time it starts, from Rider or the terminal, and
 `aspire/AppHost/AppHost.cs` lists with `WithSecrets` which sections each project gets. To start without
-Infisical, add `-- --Infisical:Environment= --Postgres:Password=<password>` to the `dotnet run` command.
+Infisical, add `-- --Infisical:Environment= --Postgres:Password=<password>` to the `dotnet run` command: everything
+works but signing in.
 
 The database password is `Postgres__Password`. Postgres sets it only when it creates the data volume: after
 changing it in Infisical, change it in the database too (`ALTER USER postgres PASSWORD '...'`), or the API can no
@@ -82,13 +83,13 @@ C4Context
 
     System(csiusa, "Csiusa", "Bookings, the Notifications about them, and the accounts of everyone who signs in.")
 
-    System_Ext(auth0, "Auth0", "Sign-in (OAuth). Planned.")
+    System_Ext(auth0, "Auth0", "Sign-in with a password or Google (ADR-0010).")
     System_Ext(email, "Email provider", "Delivers Notifications. Not chosen yet.")
     System_Ext(newrelic, "New Relic", "Telemetry from deployed environments only (ADR-0001).")
 
     Rel(customer, csiusa, "Books, sees Bookings", "HTTPS")
     Rel(staff, csiusa, "Manages Bookings", "HTTPS")
-    Rel(csiusa, auth0, "Signs users in", "OAuth")
+    Rel(csiusa, auth0, "Signs users in", "OpenID Connect")
     Rel(csiusa, email, "Sends Notifications")
     Rel(csiusa, newrelic, "Traces, metrics, logs", "OTLP")
 
@@ -104,15 +105,18 @@ flowchart LR
     subgraph csiusa ["Csiusa"]
         direction LR
         web["<b>Web app</b><br/>Angular<br/>the UI, in the browser"]
-        bff["<b>BFF</b><br/>ASP.NET Core, YARP<br/>serves the web app, forwards /api/*,<br/>rate-limits each client IP;<br/>the only public entry point"]
+        bff["<b>BFF</b><br/>ASP.NET Core, YARP<br/>signs users in and keeps their session,<br/>serves the web app, forwards /api/*,<br/>rate-limits each client IP;<br/>the only public entry point"]
         api["<b>API</b><br/>ASP.NET Core, Wolverine<br/>modular monolith:<br/>Identity, Booking, Operations"]
         db[("<b>PostgreSQL</b><br/>one schema per module (booking),<br/>Wolverine's Outbox, Inbox,<br/>durable queues (wolverine)")]
     end
 
+    auth0["<b>Auth0</b><br/>sign-in"]
     email["<b>Email provider</b><br/>not chosen yet"]
 
     customer -- "HTTPS" --> web
-    web -- "/api/*<br/>JSON over HTTPS" --> bff
+    customer -- "signs in" --> auth0
+    web -- "/api/*<br/>JSON over HTTPS, session cookie" --> bff
+    bff -- "code for tokens, refresh" --> auth0
     bff -- "forwards, /api removed<br/>HTTP" --> api
     api -- "Npgsql" --> db
     api -- "Notifications" --> email
@@ -210,7 +214,7 @@ Program.cs ──► AddBookingModule                Infra, step 1: only calls e
 
 ```
 ui/web/src/app/
-├── core/                         app-wide services and interceptors (runtime config, correlation id)
+├── core/                         app-wide services and interceptors (runtime config, session, correlation id)
 ├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export; admin pages in features/admin/
 └── shared/components/
     ├── page-layout.ts            header, <main> and footer; rendered once in app.html
@@ -218,6 +222,7 @@ ui/web/src/app/
     └── navigation/
         ├── nav-items.ts          the one list of links the desktop and mobile navigation share
         ├── nav-bar-brand.ts
+        ├── session-menu.ts       sign in, or who is signed in and sign out
         ├── desktop/              tab bar (md and up)
         └── mobile/               hamburger menu (below md)
 ```

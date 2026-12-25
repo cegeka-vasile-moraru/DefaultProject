@@ -2,6 +2,7 @@ name: csiusa
 
 # Debug only: runs the production-shaped containers locally.
 # Everyday local development uses the Aspire AppHost (aspire/AppHost), not this file.
+# Signing in needs the real Auth0 settings: infisical secrets-manager run --env dev -- docker compose up --build
 services:
   postgres:
     image: postgres:17-alpine
@@ -30,6 +31,10 @@ services:
       dockerfile: ui/Bff.Dockerfile
     environment:
       services__api__http__0: http://api:8080
+      Auth0__Domain: ${Auth0__Domain:-auth0.invalid}
+      Auth0__Audience: ${Auth0__Audience:-made-up}
+      Auth0__ClientId: ${Auth0__ClientId:-made-up}
+      Auth0__ClientSecret: ${Auth0__ClientSecret:-made-up}
     ports:
       - "8080:8080"
     depends_on:

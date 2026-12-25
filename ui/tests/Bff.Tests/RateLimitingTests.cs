@@ -1,6 +1,5 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Options;
 
 namespace Csiusa.Bff.Tests;
@@ -12,7 +11,7 @@ public sealed class RateLimitingTests
     [Fact]
     public async Task A_client_over_its_limit_gets_429_with_Retry_After()
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new BffFactory();
         await using var bff = factory.WithWebHostBuilder(builder => builder
             .UseSetting("RateLimiting:PermitLimit", "3")
             .UseSetting("RateLimiting:Window", "00:01:00"));
@@ -34,7 +33,7 @@ public sealed class RateLimitingTests
     [InlineData("RateLimiting:Window", "00:00:00")]
     public async Task An_invalid_limit_stops_the_BFF_at_startup(string setting, string value)
     {
-        await using var factory = new WebApplicationFactory<Program>();
+        await using var factory = new BffFactory();
         await using var bff = factory.WithWebHostBuilder(builder => builder.UseSetting(setting, value));
 
         var failure = Assert.Throws<OptionsValidationException>(() => bff.CreateClient());
@@ -46,7 +45,7 @@ public sealed class RateLimitingTests
     [Fact]
     public async Task The_default_limit_lets_a_normal_burst_through()
     {
-        await using var bff = new WebApplicationFactory<Program>();
+        await using var bff = new BffFactory();
         var client = bff.CreateClient();
 
         for (var i = 0; i < 50; i++)

@@ -4,7 +4,8 @@ namespace Csiusa.Bff;
 
 // The errors only the BFF can cause, for the web app's /admin/errors page. The second call within the window is
 // refused exactly as a real over-limit client is, without using up that client's own limit. The other one, an API
-// that is down, is the "admin-unreachable" route in appsettings.json. Both need the admin role once sign-in exists.
+// that is down, is the "admin-unreachable" route in appsettings.json. Both need the admin role before the
+// first deployment (ADR-0008).
 internal static class ErrorSimulation
 {
     private const string Policy = "simulated";

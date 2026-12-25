@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { SessionService } from '../../core/session';
 import { NavBar } from './navigation/desktop/nav-bar';
 import { MobileNavBar } from './navigation/mobile/mobile-nav-bar';
 import { PageFooter } from './page-footer';
@@ -13,10 +14,18 @@ import { PageFooter } from './page-footer';
       <app-nav-bar class="hidden md:flex" />
       <app-mobile-nav-bar class="flex md:hidden" />
     </header>
+    @if (session.ended()) {
+      <p role="alert" class="bg-surface-container px-6 py-3">
+        Your session ended.
+        <a [href]="session.signInUrl()" class="text-primary underline">Sign in again</a>
+      </p>
+    }
     <main class="flex-1 p-6">
       <ng-content />
     </main>
     <app-page-footer />
   `,
 })
-export class PageLayout {}
+export class PageLayout {
+  protected readonly session = inject(SessionService);
+}

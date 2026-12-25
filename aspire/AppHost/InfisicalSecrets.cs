@@ -8,12 +8,22 @@ namespace Csiusa.AppHost;
 // debugger. The AppHost calls the Infisical CLI itself instead, with the developer's own login.
 internal static class InfisicalSecrets
 {
+    // Without Infisical (CI, or no login for it) the BFF and the API still start; only signing in does not work.
+    private static readonly Dictionary<string, string?> MadeUpSettings = new()
+    {
+        ["Auth0:Domain"] = "auth0.invalid",
+        ["Auth0:Audience"] = "made-up",
+        ["Auth0:ClientId"] = "made-up",
+        ["Auth0:ClientSecret"] = "made-up",
+    };
+
     // The secrets only reach the AppHost's configuration: WithSecrets passes them on.
     public static async Task AddInfisicalSecretsAsync(this IDistributedApplicationBuilder builder)
     {
         var environment = builder.Configuration["Infisical:Environment"];
         if (string.IsNullOrEmpty(environment))
         {
+            builder.Configuration.AddInMemoryCollection(MadeUpSettings.Where(setting => builder.Configuration[setting.Key] is null));
             return;
         }
 

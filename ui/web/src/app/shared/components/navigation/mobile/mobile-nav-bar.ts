@@ -4,6 +4,7 @@ import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NavBarBrand } from '../nav-bar-brand';
 import { NAV_ITEMS } from '../nav-items';
+import { SessionMenu } from '../session-menu';
 
 @Component({
   selector: 'app-mobile-nav-bar',
@@ -15,10 +16,12 @@ import { NAV_ITEMS } from '../nav-items';
     NavBarBrand,
     RouterLink,
     RouterLinkActive,
+    SessionMenu,
   ],
-  host: { class: 'h-14 items-center justify-between px-5' },
+  host: { class: 'h-14 items-center gap-2 px-5' },
   template: `
     <app-nav-bar-brand />
+    <app-session-menu class="ml-auto" />
     <nav aria-label="Main">
       <button matIconButton [matMenuTriggerFor]="menu" aria-label="Open menu">
         <!-- Inline SVG rather than an icon font, so the app loads nothing from a CDN. -->

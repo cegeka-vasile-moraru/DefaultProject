@@ -6,5 +6,6 @@ const target =
   'https://localhost:7140';
 
 export default {
-  '/api': { target, secure: false, changeOrigin: true },
+  // xfwd: the BFF needs the browser's own address, or Auth0 would send it back to the BFF's.
+  '/api': { target, secure: false, changeOrigin: true, xfwd: true },
 };
