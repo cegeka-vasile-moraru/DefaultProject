@@ -5,5 +5,5 @@ public interface IBookingRepository
 {
     void Add(Booking booking);
 
-    Task<Booking?> FindAsync(Guid id, CancellationToken cancellationToken);
+    Task<Booking?> FindAsync(Guid id, Guid customerId, CancellationToken cancellationToken);
 }

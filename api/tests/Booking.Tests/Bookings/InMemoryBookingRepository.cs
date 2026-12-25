@@ -11,6 +11,6 @@ internal sealed class InMemoryBookingRepository : IBookingRepository
 
     public void Add(Core.Bookings.Booking booking) => _added.Add(booking);
 
-    public Task<Core.Bookings.Booking?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        Task.FromResult(_added.Find(booking => booking.Id == id));
+    public Task<Core.Bookings.Booking?> FindAsync(Guid id, Guid customerId, CancellationToken cancellationToken) =>
+        Task.FromResult(_added.Find(booking => booking.Id == id && booking.CustomerId == customerId));
 }

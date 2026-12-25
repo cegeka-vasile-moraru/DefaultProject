@@ -27,7 +27,7 @@ public sealed class BookingFlowTests(ApiFactory factory) : ApiTest(factory)
         Assert.Single(Factory.Emails.Sent, e => e.Body.Contains(request.BookingId.ToString(), StringComparison.Ordinal));
 
         var stored = await client.GetFromJsonAsync<BookingResponse>($"/bookings/{request.BookingId}");
-        Assert.Equal(request.CustomerId, stored!.CustomerId);
+        Assert.Equal(request.SpecialistId, stored!.SpecialistId);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class BookingFlowTests(ApiFactory factory) : ApiTest(factory)
     public async Task A_booking_breaking_several_rules_is_rejected_with_every_broken_rule()
     {
         var startsAt = ApiFactory.Now.AddDays(-1);
-        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddHours(9));
 
         var response = await Factory.CreateClient().PostAsJsonAsync("/bookings", request);
@@ -82,7 +82,7 @@ public sealed class BookingFlowTests(ApiFactory factory) : ApiTest(factory)
     private static ConfirmBookingRequest NewBookingRequest()
     {
         var startsAt = ApiFactory.Now.AddDays(1);
-        return new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        return new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddMinutes(30));
     }
 }

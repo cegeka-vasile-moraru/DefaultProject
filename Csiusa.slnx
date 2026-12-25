@@ -30,6 +30,7 @@
   </Folder>
   <Folder Name="/2. Modules/" />
   <Folder Name="/2. Modules/Identity/">
+    <Project Path="api/src/Modules/Identity/Identity.Contracts/Identity.Contracts.csproj" />
     <Project Path="api/src/Modules/Identity/Identity.Core/Identity.Core.csproj" />
     <Project Path="api/src/Modules/Identity/Identity.Infra/Identity.Infra.csproj" />
   </Folder>

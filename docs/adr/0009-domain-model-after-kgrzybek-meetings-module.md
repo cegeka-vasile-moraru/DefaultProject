@@ -12,7 +12,7 @@ A module's domain model follows the Meetings module of [kgrzybek/modular-monolit
 | `Rules/` classes; `CheckRule` **throws** on the first broken rule | same folder, records; `BusinessRule.Check` **returns** every broken rule as `ErrorOr` errors |
 | `Events/` domain events | none (ADR-0004) |
 | `Policies/` | same idea, beside the root, no `Policies/` folder |
-| `IMemberContext` (current user) | same idea, `I<Role>Context` in the feature folder that needs it, implemented in Infra from the auth token |
+| `IMemberContext` (current user) | same idea, `I<Role>Context` in the feature folder that needs it, implemented in Infra from the auth token; none yet, because the Customer comes in with the command (ADR-0011) |
 | `SharedKernel/SystemClock` (static, settable) | injected `IDateTimeProvider` (`BuildingBlocks/Time`); no static state, and specific names, not `SharedKernel` |
 
 ## Consequences

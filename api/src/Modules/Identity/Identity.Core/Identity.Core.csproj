@@ -2,4 +2,8 @@
 
   <!-- Domain and use cases. No EF Core, no ASP.NET Core: persistence comes in through interfaces Infra implements. -->
 
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/DomainModel/DomainModel.csproj" />
+  </ItemGroup>
+
 </Project>

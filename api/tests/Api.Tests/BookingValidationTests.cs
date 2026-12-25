@@ -14,7 +14,7 @@ public sealed class BookingValidationTests(ApiFactory factory) : ApiTest(factory
     {
         var client = Factory.CreateClient();
         var startsAt = ApiFactory.Now.AddDays(1);
-        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddMinutes(-30));
 
         HttpResponseMessage? response = null;
@@ -37,11 +37,11 @@ public sealed class BookingValidationTests(ApiFactory factory) : ApiTest(factory
 
     // ConfirmBookingValidator runs before the handler; each failure is keyed by the JSON field it is about.
     [Fact]
-    public async Task A_booking_missing_its_customer_and_specialist_fails_its_validator_and_publishes_nothing()
+    public async Task A_booking_missing_its_specialist_and_service_fails_its_validator_and_publishes_nothing()
     {
         var client = Factory.CreateClient();
         var startsAt = ApiFactory.Now.AddDays(1);
-        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.Empty, Guid.Empty, Guid.NewGuid(),
+        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.Empty, Guid.Empty,
             startsAt, startsAt.AddHours(1));
 
         HttpResponseMessage? response = null;
@@ -53,7 +53,7 @@ public sealed class BookingValidationTests(ApiFactory factory) : ApiTest(factory
         Assert.Equal(HttpStatusCode.BadRequest, response!.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var problem = await response.Content.ReadFromJsonAsync<HttpValidationProblemDetails>();
-        Assert.Equal(["customerId", "specialistId"], problem!.Errors.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(["serviceId", "specialistId"], problem!.Errors.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("/bookings", problem.Instance);
 
         Assert.Empty(session.Sent.AllMessages());

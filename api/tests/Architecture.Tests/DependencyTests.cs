@@ -50,25 +50,46 @@ public sealed class DependencyTests
         Assert.Empty(used);
     }
 
-    // Modules talk through integration events only (and, later, through each other's Contracts).
+    // Modules talk through integration events and each other's Contracts, which only an Infra may reference.
     [Fact]
-    public void No_module_project_references_another_module()
+    public void No_module_project_references_another_module_but_an_Infra_its_Contracts()
     {
         var crossings = Codebase.Modules.SelectMany(module =>
             new[] { $"{module.Name}.Core", $"{module.Name}.Infra" }.SelectMany(project => Codebase.Project(project)
                 .ProjectReferences
-                .Where(reference => IsInAnotherModule(reference, module))
+                .Where(reference => IsInAnotherModule(reference, module) && !IsContractsUsedByInfra(reference, project))
                 .Select(reference => $"{project} -> {reference}")));
 
         Assert.Empty(crossings);
     }
 
+    // Whoever references a Contracts project gets nothing else of its module.
     [Fact]
-    public void No_module_s_code_uses_another_module()
+    public void Contracts_reference_nothing_and_only_their_own_Infra_implements_them()
+    {
+        var contracts = Codebase.Modules.Where(module => module.Contracts is not null).ToList();
+
+        Assert.NotEmpty(contracts);
+        Assert.All(contracts, module =>
+        {
+            var project = Codebase.Project($"{module.Name}.Contracts");
+            Assert.Empty(project.ProjectReferences);
+            Assert.Empty(project.Packages);
+            Assert.Empty(project.FrameworkReferences);
+            Assert.All(module.ContractsTypes, type => Assert.True(type.IsPublic && (type.IsInterface || type.IsRecord()),
+                $"{type.FullName} is neither a public interface nor a public record"));
+            Assert.All(module.ContractsTypes.Where(type => type.IsInterface), contract =>
+                Assert.Equal([module], Codebase.Modules.Where(other => other.InfraTypes.Any(type => type.IsClass && contract.IsAssignableFrom(type)))));
+        });
+    }
+
+    [Fact]
+    public void No_module_s_code_uses_another_module_but_an_Infra_its_Contracts()
     {
         var crossings = Codebase.Modules.SelectMany(module =>
             new[] { module.Core, module.Infra }.SelectMany(assembly => assembly.GetReferencedAssemblies()
-                .Where(reference => IsInAnotherModule(reference.Name ?? "", module))
+                .Where(reference => IsInAnotherModule(reference.Name ?? "", module)
+                    && !IsContractsUsedByInfra(reference.Name ?? "", assembly.GetName().Name ?? ""))
                 .Select(reference => $"{assembly.GetName().Name} -> {reference.Name}")));
 
         Assert.Empty(crossings);
@@ -172,6 +193,9 @@ public sealed class DependencyTests
 
         Assert.Empty(misused);
     }
+
+    private static bool IsContractsUsedByInfra(string reference, string user) =>
+        reference.EndsWith(".Contracts", StringComparison.Ordinal) && user.EndsWith(".Infra", StringComparison.Ordinal);
 
     // Projects are named <Module>.Core and <Module>.Infra; their assemblies Csiusa.<Module>.Core and Csiusa.<Module>.Infra.
     private static bool IsInAnotherModule(string name, AppModule module) =>

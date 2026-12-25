@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../../../BuildingBlocks/Database/Database.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/Http/Http.csproj" />
+    <ProjectReference Include="../../Identity/Identity.Contracts/Identity.Contracts.csproj" />
     <ProjectReference Include="../Booking.Core/Booking.Core.csproj" />
   </ItemGroup>
 

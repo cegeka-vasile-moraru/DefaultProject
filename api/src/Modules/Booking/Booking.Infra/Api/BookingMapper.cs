@@ -11,7 +11,7 @@ internal static partial class BookingMapper
 {
     // Every request field must reach the command: a field the API accepts but drops is a bug.
     [MapperRequiredMapping(RequiredMappingStrategy.Source)]
-    public static partial ConfirmBooking ToCommand(this ConfirmBookingRequest request);
+    public static partial ConfirmBooking ToCommand(this ConfirmBookingRequest request, Guid customerId);
 
     // Every response field must be filled: a field the API promises but leaves empty is a bug.
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]

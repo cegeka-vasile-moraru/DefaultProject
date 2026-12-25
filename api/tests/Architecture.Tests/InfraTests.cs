@@ -7,7 +7,8 @@ namespace Csiusa.Architecture.Tests;
 // domain types never leave the module through the API. Adding or changing an endpoint updates its request in
 // Api/<Module>.http, against {{baseUrl}}, in the same commit. Infra is internal but for what another assembly reaches:
 // <Module>Module, Contracts/, the DbContext, and each implementation of a Core interface (Wolverine's generated handler
-// code constructs both, and cannot construct an internal type), with the options class its constructor takes.
+// code constructs both, and cannot construct an internal type), with the options class its constructor takes. What
+// implements a <Module>.Contracts interface is internal: only endpoints take one, and the container constructs it.
 // The README's "Inside a module" draws the folders.
 public sealed partial class InfraTests
 {

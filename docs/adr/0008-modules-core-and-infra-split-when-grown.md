@@ -1,6 +1,6 @@
 # Modules: a Core and an Infra project each, split into five when one grows; each module owns its data
 
-The API is a modular monolith. Each module (Identity, Booking, Operations) has exactly two projects: `<Module>.Core`, the domain and the use cases, and `<Module>.Infra`, everything technical. The README's "Inside a module" draws the folders; the tests listed under Consequences hold the rules.
+The API is a modular monolith. Each module (Identity, Booking, Operations) starts with two projects: `<Module>.Core`, the domain and the use cases, and `<Module>.Infra`, everything technical. The README's "Inside a module" draws the folders; the tests listed under Consequences hold the rules.
 
 **Core knows nothing technical.** It has no EF Core and no ASP.NET Core, and states what it needs from outside through interfaces (`IBookingRepository`, `IEmailSender`) that Infra implements. The domain can then be read and tested without a database or a web server.
 

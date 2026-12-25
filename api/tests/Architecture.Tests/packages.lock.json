@@ -1071,6 +1071,7 @@
           "Csiusa.Booking.Core": "[1.0.0, )",
           "Csiusa.Database": "[1.0.0, )",
           "Csiusa.Http": "[1.0.0, )",
+          "Csiusa.Identity.Contracts": "[1.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
@@ -1094,13 +1095,23 @@
           "ErrorOr": "[2.1.1, )"
         }
       },
-      "Csiusa.Identity.Core": {
+      "Csiusa.Identity.Contracts": {
         "type": "Project"
+      },
+      "Csiusa.Identity.Core": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.DomainModel": "[1.0.0, )"
+        }
       },
       "Csiusa.Identity.Infra": {
         "type": "Project",
         "dependencies": {
+          "Csiusa.Database": "[1.0.0, )",
+          "Csiusa.Identity.Contracts": "[1.0.0, )",
           "Csiusa.Identity.Core": "[1.0.0, )",
+          "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.16, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx": "[7.2.0, )"
         }
       },

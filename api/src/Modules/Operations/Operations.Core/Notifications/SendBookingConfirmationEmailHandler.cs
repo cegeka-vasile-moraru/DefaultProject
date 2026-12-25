@@ -15,7 +15,7 @@ public static class SendBookingConfirmationEmailHandler
 
     public static Task Handle(BookingConfirmed confirmed, IEmailSender email, CancellationToken cancellationToken) =>
         email.SendAsync(new EmailMessage(
-            // Placeholder recipient: the Customer's address comes with a later feature.
+            // Placeholder recipient: the Customer's address comes with a later feature (GLOSSARY.md, "Open questions").
             To: $"customer:{confirmed.CustomerId}",
             Subject: "Your booking is confirmed",
             Body: $"Booking {confirmed.BookingId}: {confirmed.StartsAt:O} to {confirmed.EndsAt:O}."),

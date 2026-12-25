@@ -17,7 +17,7 @@ A specific offering a Specialist performs — a haircut, an oil change.
 _Avoid_: Treatment, Job
 
 **Customer**:
-The person who books a Service.
+The person who books a Service. Anyone signed in becomes one with their first **Booking**.
 _Avoid_: Client, User, Account
 
 **Booking**:
@@ -34,5 +34,4 @@ _Avoid_: Message (Email is a delivery channel, not the concept itself)
 
 ## Open questions
 
-- Whether a Customer's authenticated identity (established via OAuth) belongs to the same aggregate as their Bookings, or is a separate aggregate/context, and whether "sign up → confirm Booking → send Notification" is transactionally or eventually consistent across that boundary. Deliberately left unresolved here — tracked by the "DDD/Clean Architecture & event boundaries" wayfinder map.
-- Where the address of a **Notification** comes from: a **Customer**'s email address belongs with their sign-in identity, not with their **Bookings**, so how it reaches whoever sends the **Notification** is undecided: carried with the **Booking**, looked up when sending, or shared when the **Customer** signs up.
+- Where the address of a **Notification** comes from: a **Customer**'s email address belongs with the **Customer** in the Identity module, not with their **Bookings** (ADR-0011), but the access token does not carry it. So how Identity gets it is undecided, and so is how it reaches whoever sends the **Notification**: carried with the **Booking**, looked up when sending, or shared when the **Customer** signs up.

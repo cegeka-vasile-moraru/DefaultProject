@@ -125,7 +125,7 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
     private async Task<ConfirmBookingRequest> ConfirmBookingAsync()
     {
         var startsAt = ApiFactory.Now.AddDays(1);
-        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
             startsAt, startsAt.AddMinutes(30));
         var client = Factory.CreateClient();
         await Factory.Services.TrackActivity()

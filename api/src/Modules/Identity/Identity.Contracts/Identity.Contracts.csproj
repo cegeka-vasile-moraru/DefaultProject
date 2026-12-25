@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What other modules may call synchronously (ADR-0008). References nothing, so nothing of Identity comes with it. -->
+
+</Project>

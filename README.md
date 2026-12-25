@@ -107,7 +107,7 @@ flowchart LR
         web["<b>Web app</b><br/>Angular<br/>the UI, in the browser"]
         bff["<b>BFF</b><br/>ASP.NET Core, YARP<br/>signs users in and keeps their session,<br/>serves the web app, forwards /api/*,<br/>rate-limits each client IP;<br/>the only public entry point"]
         api["<b>API</b><br/>ASP.NET Core, Wolverine<br/>modular monolith:<br/>Identity, Booking, Operations"]
-        db[("<b>PostgreSQL</b><br/>one schema per module (booking),<br/>Wolverine's Outbox, Inbox,<br/>durable queues (wolverine)")]
+        db[("<b>PostgreSQL</b><br/>one schema per module (identity, booking),<br/>Wolverine's Outbox, Inbox,<br/>durable queues (wolverine)")]
     end
 
     auth0["<b>Auth0</b><br/>sign-in"]
@@ -135,13 +135,13 @@ flowchart LR
 
     subgraph api ["API: one process"]
         direction LR
-        booking["<b>Booking module</b><br/>Booking.Core, Booking.Infra<br/>confirms and reads Bookings"]
+        booking["<b>Booking module</b><br/>Booking.Core, Booking.Infra<br/>confirms Bookings, reads the caller's own"]
         wolverine["<b>Wolverine</b><br/>mediator and message bus<br/>transaction per handler; Outbox, Inbox,<br/>durable local queues (ADR-0003)"]
         operations["<b>Operations module</b><br/>Operations.Core, Operations.Infra<br/>sends Notifications; admin tools"]
-        identity["<b>Identity module</b><br/>Identity.Core, Identity.Infra<br/>placeholder endpoint only"]
+        identity["<b>Identity module</b><br/>Identity.Core, Identity.Infra,<br/>Identity.Contracts<br/>Customers and how they sign in"]
     end
 
-    db[("<b>PostgreSQL</b><br/>booking schema<br/>wolverine schema")]
+    db[("<b>PostgreSQL</b><br/>identity schema<br/>booking schema<br/>wolverine schema")]
     email["<b>Email provider</b><br/>not chosen yet"]
 
     bff -- "POST /bookings<br/>GET /bookings/{id}" --> booking
@@ -150,6 +150,8 @@ flowchart LR
     operations -- "SimulateError<br/>returns operations.error-simulated" --> wolverine
     wolverine -- "booking.confirmed<br/>after commit" --> operations
     wolverine -- "operations.error-simulated" --> operations
+    booking -- "CustomerId of the signed-in user<br/>ICustomerDirectory, a direct call" --> identity
+    identity -- "EF Core" --> db
     booking -- "EF Core" --> db
     wolverine -- "Outbox, Inbox" --> db
     operations -- "confirmation email<br/>(logged for now)" --> email
@@ -163,7 +165,7 @@ Operations.** (ADR-0008)
 What each module owns, and how they depend on each other. Solid arrows are in place; dotted ones are
 needed but not decided yet (`GLOSSARY.md`, "Open questions"). An arrow points from the module that owns
 the fact to the one that reacts to it, and the upstream module never knows its consumers. Between
-modules there are only integration events, or later a synchronous call through the upstream module's
+modules there are only integration events, or a synchronous call through the upstream module's
 Contracts (ADR-0004, ADR-0008).
 
 ```mermaid
@@ -173,13 +175,14 @@ flowchart LR
     Operations["<b>Operations</b><br/>Notifications: emails, resends, delivery results;<br/>admin: health, simulated errors;<br/>later the audit log"]
 
     Booking -- "booking.confirmed<br/>integration event, through the Outbox;<br/>Operations conforms to it" --> Operations
-    Identity -. "who the Customer of a Booking is?<br/>Booking stores a CustomerId only" .-> Booking
+    Identity -- "the CustomerId of the signed-in user<br/>synchronous call, through Identity.Contracts;<br/>Booking stores the id only (ADR-0011)" --> Booking
     Identity -. "the Customer's email address?<br/>emails go to a placeholder for now" .-> Operations
 ```
 
 ### 5. Inside a module
 
-Every module has a Core and an Infra project (ADR-0008); the domain model follows ADR-0009.
+Every module has a Core and an Infra project, and a Contracts project once another module calls it, as Identity has
+(ADR-0008); the domain model follows ADR-0009.
 
 ```
 api/src/Modules/Booking/

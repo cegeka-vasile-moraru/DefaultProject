@@ -336,6 +336,9 @@
           "ErrorOr": "[2.1.1, )"
         }
       },
+      "Csiusa.Identity.Contracts": {
+        "type": "Project"
+      },
       "Csiusa.IntegrationEvents": {
         "type": "Project",
         "dependencies": {

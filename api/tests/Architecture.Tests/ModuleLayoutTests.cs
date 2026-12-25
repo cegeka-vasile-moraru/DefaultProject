@@ -4,7 +4,8 @@ namespace Csiusa.Architecture.Tests;
 
 // ADR-0008: what a module is, and where its projects sit in the repo and in the solution. The README's
 // "Inside a module" draws the folders. Adding a module, in order (DependencyTests, ModuleEntryPointTests,
-// TestProjectTests and C4Tests check the steps):
+// TestProjectTests and C4Tests check the steps). A module another one calls synchronously also has <Module>.Contracts,
+// with the interfaces its Infra implements (Identity.Contracts):
 //   1. Create api/src/Modules/<Module>/<Module>.Core and <Module>.Infra, Infra referencing Core. A Core that
 //      publishes or handles integration events references BuildingBlocks/IntegrationEvents; one with a domain model
 //      (aggregates, business rules) BuildingBlocks/DomainModel; one that needs the current time BuildingBlocks/Time.
@@ -27,10 +28,10 @@ public sealed class ModuleLayoutTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
-    // "Every module has exactly two projects."
+    // Every module has a Core and an Infra, and a Contracts once another module calls it.
     [Theory]
     [MemberData(nameof(Modules))]
-    public void A_module_is_a_folder_with_exactly_a_Core_and_an_Infra_project(string module)
+    public void A_module_is_a_folder_with_a_Core_an_Infra_and_at_most_a_Contracts_project(string module)
     {
         string[] expected =
         [
@@ -40,6 +41,7 @@ public sealed class ModuleLayoutTests
         var projects = Codebase.Projects
             .Select(project => project.RelativePath)
             .Where(path => path.StartsWith($"api/src/Modules/{module}/", StringComparison.Ordinal))
+            .Where(path => path != $"api/src/Modules/{module}/{module}.Contracts/{module}.Contracts.csproj")
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(expected, projects);

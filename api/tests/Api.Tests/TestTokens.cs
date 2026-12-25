@@ -17,14 +17,15 @@ public static class TestTokens
     // What the API would otherwise download from Auth0.
     public static OpenIdConnectConfiguration Configuration { get; } = new() { Issuer = Issuer, SigningKeys = { Key } };
 
-    public static string Create(string audience = Audience, string issuer = Issuer, int expiresInYear = 2100, RsaSecurityKey? key = null) =>
+    public static string Create(string subject = "auth0|1", string audience = Audience, string issuer = Issuer,
+        int expiresInYear = 2100, RsaSecurityKey? key = null) =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = issuer,
             Audience = audience,
             NotBefore = new DateTime(2019, 1, 1, 0, 0, 0, DateTimeKind.Utc),
             Expires = new DateTime(expiresInYear, 1, 1, 0, 0, 0, DateTimeKind.Utc),
-            Claims = new Dictionary<string, object> { ["sub"] = "auth0|1" },
+            Claims = new Dictionary<string, object> { ["sub"] = subject },
             SigningCredentials = new SigningCredentials(key ?? Key, SecurityAlgorithms.RsaSha256),
         });
 

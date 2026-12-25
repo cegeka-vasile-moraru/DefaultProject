@@ -38,6 +38,6 @@ Changing code under `api/src/`: the rules are the tests in `api/tests/Architectu
 
 `scripts/dotnet-ci.sh` runs the .NET checks exactly as CI does: locked restore, format, build, tests, EF model. `scripts/web-ci.sh` does the same for the Angular app: lint, format, build, unit tests. `scripts/e2e.sh` runs the browser end-to-end tests (`ui/tests/EndToEnd.Tests`): it starts the whole stack from the Aspire AppHost and drives the Angular app with Playwright's Chromium; `dotnet-ci.sh` skips them. Run `scripts/e2e.sh` when a change touches `ui/`, `aspire/` or how the API starts.
 
-A CI check that fails gets fixed, in its own commit when the cause is older than your change.
+When a CI check fails, tell the user which one and why, then fix it, in its own commit when the cause is older than your change.
 
 On Windows, run them through Git Bash: `& "$env:ProgramFiles\Git\bin\bash.exe" -c 'scripts/dotnet-ci.sh'`.

@@ -20,7 +20,7 @@ public sealed class ConfirmBookingTests(ApiFactory factory) : ApiTest(factory)
             .InvokeAndWaitAsync<ErrorOr<Created>>(command);
 
         Assert.False(result.IsError);
-        Assert.True(await IsStoredAsync(command.BookingId));
+        Assert.True(await IsStoredAsync(command));
         Assert.Equal(command.BookingId, session.Executed.SingleMessage<BookingConfirmed>().BookingId);
         Assert.Single(Factory.Emails.Sent);
     }
@@ -38,7 +38,7 @@ public sealed class ConfirmBookingTests(ApiFactory factory) : ApiTest(factory)
             .InvokeAndWaitAsync<ErrorOr<Created>>(command);
 
         Assert.Equal([BookingErrors.StartsInThePast.Code], result.Errors.Select(error => error.Code));
-        Assert.False(await IsStoredAsync(command.BookingId));
+        Assert.False(await IsStoredAsync(command));
         Assert.Empty(session.Sent.AllMessages());
         Assert.Empty(session.NoRoutes.AllMessages());
         Assert.Empty(Factory.Emails.Sent);
@@ -51,10 +51,10 @@ public sealed class ConfirmBookingTests(ApiFactory factory) : ApiTest(factory)
             startsAt, startsAt.AddMinutes(30));
     }
 
-    private async Task<bool> IsStoredAsync(Guid bookingId)
+    private async Task<bool> IsStoredAsync(ConfirmBooking command)
     {
         using var scope = Factory.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IBookingRepository>()
-            .FindAsync(bookingId, CancellationToken.None) is not null;
+            .FindAsync(command.BookingId, command.CustomerId, CancellationToken.None) is not null;
     }
 }
