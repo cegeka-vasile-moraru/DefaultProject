@@ -24,7 +24,8 @@ var appdb = postgres.AddDatabase("appdb");
 var api = builder.AddDotnetProject("api", "../../api/src/Api/Api.csproj")
     .WithSecrets("Booking", "Identity", "Operations", "Auth0:Domain", "Auth0:Audience")
     .WithReference(appdb)
-    .WaitFor(appdb);
+    .WaitFor(appdb)
+    .WithHttpHealthCheck("/alive", endpointName: "http");
 
 var bff = builder.AddDotnetProject("bff", "../../ui/bff/Bff.csproj")
     .WithSecrets("Auth0")
