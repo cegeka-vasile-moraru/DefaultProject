@@ -47,7 +47,10 @@ public sealed class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(
-            ["/alive", "/health", "/openapi", "/operations", "/organizations", "/organizations/{organizationId:guid}", "/scalar"],
+            [
+                "/alive", "/health", "/openapi", "/operations", "/organizations", "/organizations/{organizationId:guid}",
+                "/organizations/{organizationId:guid}/services", "/scalar",
+            ],
             open);
     }
 

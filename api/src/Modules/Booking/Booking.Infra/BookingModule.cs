@@ -17,6 +17,7 @@ public static class BookingModule
     public static IEndpointRouteBuilder MapBookingModule(this IEndpointRouteBuilder app)
     {
         app.MapOrganizationEndpoints();
+        app.MapServiceEndpoints();
         app.MapBookingEndpoints();
         return app;
     }

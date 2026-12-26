@@ -1,0 +1,25 @@
+using System.Net;
+using System.Net.Http.Json;
+using Csiusa.Booking.Infra.Contracts;
+
+namespace Csiusa.Api.Tests;
+
+// Sets up an Organization through the API, for the tests that are about what comes after it.
+internal static class OrganizationSetup
+{
+    public static Task<Guid> CreateOrganizationAsync(this HttpClient client, string name = "Salon Ana") =>
+        client.CreateAsync("/organizations", new CreateOrganizationRequest(name));
+
+    public static Task<Guid> AddServiceAsync(this HttpClient client, Guid organizationId, string name = "Haircut",
+        decimal price = 250, int durationMinutes = 30, bool isDefault = false) =>
+        client.CreateAsync($"/organizations/{organizationId}/manage/services",
+            new AddServiceRequest(name, price, durationMinutes, isDefault));
+
+    // The id of what was created is the end of its address.
+    private static async Task<Guid> CreateAsync<TRequest>(this HttpClient client, string path, TRequest request)
+    {
+        var response = await client.PostAsJsonAsync(path, request);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return Guid.Parse(response.Headers.Location!.ToString().Split('/')[^1]);
+    }
+}

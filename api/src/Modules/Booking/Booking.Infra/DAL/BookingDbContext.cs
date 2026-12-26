@@ -1,4 +1,5 @@
 using Csiusa.Booking.Domain.Organizations;
+using Csiusa.Booking.Domain.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -11,6 +12,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     public DbSet<Domain.Bookings.Booking> Bookings => Set<Domain.Bookings.Booking>();
 
     public DbSet<Organization> Organizations => Set<Organization>();
+
+    public DbSet<Service> Services => Set<Service>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +32,16 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
                     profile.Property(property.PropertyType, property.Name).HasColumnName(property.Name);
                 }
             });
+        });
+
+        modelBuilder.Entity<Service>(b =>
+        {
+            b.ToTable("services");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Price).HasPrecision(10, 2);
+            b.HasQueryFilter(x => !x.IsDeleted);
+            b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Domain.Bookings.Booking>(b =>

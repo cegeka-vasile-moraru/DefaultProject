@@ -45,6 +45,44 @@ Content-Type: application/json
 DELETE {{baseUrl}}/organizations/{{organizationId}}/manage
 Authorization: Bearer {{accessToken}}
 
+### Add a Service: 201. A default one can be booked without choosing a Specialist.
+POST {{baseUrl}}/organizations/{{organizationId}}/manage/services
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Haircut",
+  "price": 250,
+  "durationMinutes": 30,
+  "isDefault": true
+}
+
+> {%
+    client.global.set("serviceId", response.body.serviceId);
+%}
+
+### The active Services: 200, no sign-in
+GET {{baseUrl}}/organizations/{{organizationId}}/services
+
+### All Services, the inactive ones too: 200
+GET {{baseUrl}}/organizations/{{organizationId}}/manage/services
+Authorization: Bearer {{accessToken}}
+
+### Change a Service: 204. Its price and duration never change: add a new one and make this one inactive.
+PUT {{baseUrl}}/organizations/{{organizationId}}/manage/services/{{serviceId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Haircut, short",
+  "isDefault": true,
+  "isActive": true
+}
+
+### Delete a Service, for good: 204
+DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/services/{{serviceId}}
+Authorization: Bearer {{accessToken}}
+
 ### Confirm a Booking: 201. A new id each run, so the request can be repeated.
 POST {{baseUrl}}/bookings
 Authorization: Bearer {{accessToken}}
