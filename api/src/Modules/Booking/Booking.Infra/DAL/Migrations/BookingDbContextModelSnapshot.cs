@@ -22,6 +22,7 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Csiusa.Booking.Domain.Bookings.Booking", b =>
@@ -35,6 +36,9 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("ServiceId")
                         .HasColumnType("uuid");
 
@@ -45,6 +49,14 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("SpecialistId");
+
+                    b.HasIndex("OrganizationId", "StartsAt");
 
                     b.ToTable("bookings", "booking");
                 });
@@ -199,6 +211,27 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                         .IsUnique();
 
                     b.ToTable("work_weeks", "booking");
+                });
+
+            modelBuilder.Entity("Csiusa.Booking.Domain.Bookings.Booking", b =>
+                {
+                    b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Csiusa.Booking.Domain.Services.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Csiusa.Booking.Domain.Specialists.Specialist", null)
+                        .WithMany()
+                        .HasForeignKey("SpecialistId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Csiusa.Booking.Domain.Services.Service", b =>

@@ -48,7 +48,7 @@ public sealed class CustomerTests(ApiFactory factory) : ApiTest(factory)
         var bogdan = ClientFor("auth0|bogdan");
         await BookAsync(bogdan);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await bogdan.GetAsync($"/bookings/{booking.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await bogdan.GetAsync(PathOf(booking))).StatusCode);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class CustomerTests(ApiFactory factory) : ApiTest(factory)
     {
         var booking = await BookAsync(ClientFor("auth0|ana"));
 
-        Assert.Equal(HttpStatusCode.NotFound, (await ClientFor("auth0|bogdan").GetAsync($"/bookings/{booking.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ClientFor("auth0|bogdan").GetAsync(PathOf(booking))).StatusCode);
         Assert.Equal(1, await CountCustomersAsync());
     }
 
@@ -65,20 +65,20 @@ public sealed class CustomerTests(ApiFactory factory) : ApiTest(factory)
     {
         var ana = await BookAsync(ClientFor("auth0|ana"));
         var bogdan = ClientFor("auth0|bogdan");
-        var request = NewRequest();
+        var salon = await Salon.OpenAsync(bogdan);
+        var request = salon.NewBooking();
 
-        var response = await bogdan.PostAsJsonAsync("/bookings", new
+        var response = await bogdan.PostAsJsonAsync(salon.Bookings, new
         {
             request.BookingId,
             ana.CustomerId,
             request.SpecialistId,
             request.ServiceId,
             request.StartsAt,
-            request.EndsAt,
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var stored = await bogdan.GetFromJsonAsync<BookingResponse>($"/bookings/{request.BookingId}");
+        var stored = await bogdan.GetFromJsonAsync<BookingResponse>($"{salon.Bookings}/{request.BookingId}");
         Assert.NotEqual(ana.CustomerId, stored!.CustomerId);
     }
 
@@ -89,18 +89,10 @@ public sealed class CustomerTests(ApiFactory factory) : ApiTest(factory)
         return client;
     }
 
-    private static ConfirmBookingRequest NewRequest()
-    {
-        var startsAt = ApiFactory.Now.AddDays(1);
-        return new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), startsAt, startsAt.AddMinutes(30));
-    }
+    private static string PathOf(BookingResponse booking) => $"/organizations/{booking.OrganizationId}/bookings/{booking.Id}";
 
-    private static async Task<BookingResponse> BookAsync(HttpClient client)
-    {
-        var request = NewRequest();
-        (await client.PostAsJsonAsync("/bookings", request)).EnsureSuccessStatusCode();
-        return (await client.GetFromJsonAsync<BookingResponse>($"/bookings/{request.BookingId}"))!;
-    }
+    // Each at an Organization of its own, so the time is always free.
+    private static async Task<BookingResponse> BookAsync(HttpClient client) => await (await Salon.OpenAsync(client)).BookAsync(client);
 
     // Until another connection waits for a lock this one holds.
     private static async Task WaitUntilBlockedAsync(IdentityDbContext holder)

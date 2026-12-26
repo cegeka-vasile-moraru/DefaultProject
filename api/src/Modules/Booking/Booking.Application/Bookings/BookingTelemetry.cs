@@ -22,8 +22,8 @@ public static class BookingTelemetry
         "csiusa.booking.bookings.rejected", "{booking}", "Bookings a business rule refused, by the first error's code.");
 
     // The domain decision, as a child of Wolverine's span for the command.
-    internal static Activity? StartConfirming(ConfirmBooking command) =>
-        ActivitySource.StartActivity("booking.confirm")?.SetTag("booking.id", command.BookingId);
+    internal static Activity? StartConfirming(Guid bookingId) =>
+        ActivitySource.StartActivity("booking.confirm")?.SetTag("booking.id", bookingId);
 
     internal static void RecordConfirmed(Activity? activity)
     {

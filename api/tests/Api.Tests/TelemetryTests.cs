@@ -26,7 +26,7 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task A_booking_is_one_trace_from_the_request_to_the_handled_event()
     {
-        var request = await ConfirmBookingAsync();
+        var request = await BookSpecialistAsync();
 
         var confirm = await WaitForAsync(() => Factory.Telemetry.Spans.FirstOrDefault(span =>
             span.Source.Name == BookingTelemetry.Name && Equals(span.GetTagItem("booking.id"), request.BookingId)));
@@ -39,7 +39,7 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
 
         Assert.Equal("confirmed", confirm.GetTagItem("booking.outcome"));
         Assert.Contains(trace, span => span.Source.Name == "Microsoft.AspNetCore");
-        Assert.Contains(trace, span => span.Source.Name == "Wolverine" && span.DisplayName == typeof(ConfirmBooking).FullName);
+        Assert.Contains(trace, span => span.Source.Name == "Wolverine" && span.DisplayName == typeof(BookSpecialist).FullName);
         Assert.Contains(trace, span => span.Source.Name == "Npgsql");
     }
 
@@ -107,7 +107,7 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task Metrics_come_from_the_api_wolverine_postgres_and_the_booking_module()
     {
-        await ConfirmBookingAsync();
+        await BookSpecialistAsync();
 
         Factory.Telemetry.Metrics.Clear();
         Assert.True(Factory.Services.GetRequiredService<MeterProvider>().ForceFlush());
@@ -123,11 +123,11 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task Every_message_logs_its_start_and_success_at_information_in_the_trace()
     {
-        var request = await ConfirmBookingAsync();
+        var request = await BookSpecialistAsync();
         var confirm = await WaitForAsync(() => Factory.Telemetry.Spans.FirstOrDefault(span =>
             span.Source.Name == BookingTelemetry.Name && Equals(span.GetTagItem("booking.id"), request.BookingId)));
 
-        var command = await WaitForLogsAsync(confirm.TraceId, typeof(ConfirmBooking));
+        var command = await WaitForLogsAsync(confirm.TraceId, typeof(BookSpecialist));
         var integrationEvent = await WaitForLogsAsync(confirm.TraceId, typeof(BookingConfirmed));
 
         // [Audit] puts the booking's id in the command's logs.
@@ -135,16 +135,15 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
         Assert.NotEmpty(integrationEvent);
     }
 
-    private async Task<ConfirmBookingRequest> ConfirmBookingAsync()
+    private async Task<BookRequest> BookSpecialistAsync()
     {
-        var startsAt = ApiFactory.Now.AddDays(1);
-        var request = new ConfirmBookingRequest(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            startsAt, startsAt.AddMinutes(30));
         var client = Factory.CreateClient();
+        var salon = await Salon.OpenAsync(client);
+        var request = salon.NewBooking();
         await Factory.Services.TrackActivity()
             .Timeout(Patience)
             .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(async _ =>
-                (await client.PostAsJsonAsync("/bookings", request)).EnsureSuccessStatusCode()));
+                (await client.PostAsJsonAsync(salon.Bookings, request)).EnsureSuccessStatusCode()));
         return request;
     }
 

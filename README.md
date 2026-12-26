@@ -139,7 +139,7 @@ flowchart LR
 
     subgraph api ["API: one process"]
         direction LR
-        booking["<b>Booking module</b><br/>Booking.Domain, Booking.Application,<br/>Booking.Infra<br/>Organizations and their Bookings;<br/>confirms Bookings, reads the caller's own"]
+        booking["<b>Booking module</b><br/>Booking.Domain, Booking.Application,<br/>Booking.Infra<br/>Organizations, their WorkWeeks<br/>and their Bookings"]
         wolverine["<b>Wolverine</b><br/>mediator and message bus<br/>transaction per handler; Outbox, Inbox,<br/>durable local queues (ADR-0003)"]
         operations["<b>Operations module</b><br/>Operations.Core, Operations.Infra<br/>sends Notifications; admin tools"]
         identity["<b>Identity module</b><br/>Identity.Core, Identity.Infra,<br/>Identity.Contracts<br/>Customers and how they sign in"]
@@ -149,7 +149,7 @@ flowchart LR
     email["<b>Email provider</b><br/>not chosen yet"]
 
     bff -- "/organizations/*<br/>/bookings/*" --> booking
-    booking -- "ConfirmBooking<br/>returns booking.confirmed" --> wolverine
+    booking -- "BookSpecialist<br/>returns booking.confirmed" --> wolverine
     bff -- "/operations/admin/*" --> operations
     operations -- "SimulateError<br/>returns operations.error-simulated" --> wolverine
     wolverine -- "booking.confirmed<br/>after commit" --> operations
@@ -196,7 +196,7 @@ api/src/Modules/Booking/
 │       └── Rules/             all business rules, one file each
 ├── Booking.Application/       use cases: no EF Core, no ASP.NET Core
 │   ├── Bookings/              the same folder per feature
-│   │   └── ConfirmBooking.cs  one file per use case: the command or query, its validator and its Wolverine handler
+│   │   └── BookSpecialist.cs  one file per use case: the command or query, its validator and its Wolverine handler
 │   └── BookingApplication.cs  AddBookingApplication registers Application's own services
 └── Booking.Infra/             everything technical
     ├── Api/                   minimal API endpoints, their Mapperly mapper, Booking.http (a request per endpoint)

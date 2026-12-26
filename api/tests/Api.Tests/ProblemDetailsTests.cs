@@ -11,7 +11,7 @@ public sealed class ProblemDetailsTests(ApiFactory factory) : ApiTest(factory)
     [Fact]
     public async Task An_unknown_booking_is_a_404_problem()
     {
-        var path = $"/bookings/{Guid.NewGuid()}";
+        var path = $"/organizations/{Guid.NewGuid()}/bookings/{Guid.NewGuid()}";
 
         var response = await Factory.CreateClient().GetAsync(path);
 
@@ -23,9 +23,9 @@ public sealed class ProblemDetailsTests(ApiFactory factory) : ApiTest(factory)
     {
         using var body = new StringContent("{ not json", Encoding.UTF8, "application/json");
 
-        var response = await Factory.CreateClient().PostAsync("/bookings", body);
+        var response = await Factory.CreateClient().PostAsync("/organizations", body);
 
-        await AssertProblem(response, HttpStatusCode.BadRequest, "/bookings");
+        await AssertProblem(response, HttpStatusCode.BadRequest, "/organizations");
     }
 
     private static async Task AssertProblem(HttpResponseMessage response, HttpStatusCode status, string path)

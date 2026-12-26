@@ -14,6 +14,15 @@ internal static class WorkWeekEndpoints
 {
     public static void MapWorkWeekEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapGroup("/organizations/{organizationId:guid}/weeks/{week}").WithTags("WorkWeeks").AllowAnonymous()
+            .MapGet("/free-times", async (Guid organizationId, IsoWeek week, Guid serviceId, Guid? specialistId, IMessageBus bus,
+                CancellationToken ct) =>
+            {
+                var query = new FindFreeTimes(organizationId, week, serviceId, specialistId);
+                var result = await bus.InvokeAsync<ErrorOr<FreeTimes>>(query, ct);
+                return result.Match(freeTimes => Results.Ok(freeTimes.ToResponse()), errors => errors.ToProblem());
+            });
+
         var manage = app.MapManageGroup("/weeks/{week}").WithTags("WorkWeeks");
 
         manage.MapGet("/", async (Guid organizationId, IsoWeek week, IMessageBus bus, CancellationToken ct) =>

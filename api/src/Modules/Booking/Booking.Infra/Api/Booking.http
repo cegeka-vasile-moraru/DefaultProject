@@ -141,53 +141,41 @@ Authorization: Bearer {{accessToken}}
 DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}
 Authorization: Bearer {{accessToken}}
 
-### Confirm a Booking: 201. A new id each run, so the request can be repeated.
-POST {{baseUrl}}/bookings
+### When a Service can be booked in a week: 200, no sign-in. Leave out the specialistId for the times of all Specialists.
+GET {{baseUrl}}/organizations/{{organizationId}}/weeks/2027-W01/free-times?serviceId={{serviceId}}&specialistId={{specialistId}}
+
+### Book a Specialist in a confirmed week, at one of the free times: 201. A new id each run; the same time again is a 409.
+POST {{baseUrl}}/organizations/{{organizationId}}/bookings
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
   "bookingId": "{{$random.uuid}}",
-  "specialistId": "22222222-2222-2222-2222-222222222222",
-  "serviceId": "33333333-3333-3333-3333-333333333333",
-  "startsAt": "2099-01-05T10:00:00Z",
-  "endsAt": "2099-01-05T10:30:00Z"
+  "serviceId": "{{serviceId}}",
+  "specialistId": "{{specialistId}}",
+  "startsAt": "2027-01-04T10:00:00+02:00"
 }
 
 > {%
     client.global.set("bookingId", response.body.bookingId);
 %}
 
-### Read back the Booking confirmed above: 200
-GET {{baseUrl}}/bookings/{{bookingId}}
+### Read back the Booking made above: 200. An unknown one, or another Customer's: 404.
+GET {{baseUrl}}/organizations/{{organizationId}}/bookings/{{bookingId}}
 Authorization: Bearer {{accessToken}}
 
-### An unknown Booking, or another Customer's: 404
-GET {{baseUrl}}/bookings/00000000-0000-0000-0000-000000000000
+### All of the caller's Bookings, at every Organization: 200
+GET {{baseUrl}}/bookings
 Authorization: Bearer {{accessToken}}
 
-### Ends before it starts: 400, Booking.TimeSlot.EndsBeforeStart
-POST {{baseUrl}}/bookings
-Authorization: Bearer {{accessToken}}
-Content-Type: application/json
-
-{
-  "bookingId": "{{$random.uuid}}",
-  "specialistId": "22222222-2222-2222-2222-222222222222",
-  "serviceId": "33333333-3333-3333-3333-333333333333",
-  "startsAt": "2099-01-05T10:30:00Z",
-  "endsAt": "2099-01-05T10:00:00Z"
-}
-
-### In the past and 10 hours long: 400 listing both Booking.StartsInThePast and Booking.TimeSlot.TooLong
-POST {{baseUrl}}/bookings
+### In the past and not on a quarter hour: 400 listing both Booking.StartsInThePast and Booking.StartsBetweenSteps
+POST {{baseUrl}}/organizations/{{organizationId}}/bookings
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
 
 {
   "bookingId": "{{$random.uuid}}",
-  "specialistId": "22222222-2222-2222-2222-222222222222",
-  "serviceId": "33333333-3333-3333-3333-333333333333",
-  "startsAt": "2020-01-05T10:00:00Z",
-  "endsAt": "2020-01-05T20:00:00Z"
+  "serviceId": "{{serviceId}}",
+  "specialistId": "{{specialistId}}",
+  "startsAt": "2020-01-05T10:10:00Z"
 }

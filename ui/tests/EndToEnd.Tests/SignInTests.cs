@@ -24,7 +24,7 @@ public sealed class SignInTests(WebStack stack)
     {
         await using var context = await stack.Browser.NewContextAsync(new() { BaseURL = stack.WebUrl.ToString() });
 
-        var response = await context.APIRequest.GetAsync($"/api/bookings/{Guid.NewGuid()}",
+        var response = await context.APIRequest.GetAsync("/api/bookings",
             new() { Headers = [new("X-CSRF", "1")] });
 
         Assert.Equal(401, response.Status);

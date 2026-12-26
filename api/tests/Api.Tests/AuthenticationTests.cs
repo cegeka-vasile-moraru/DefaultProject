@@ -23,7 +23,7 @@ public sealed class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = token is null ? null : new("Bearer", token);
 
-        var response = await client.GetAsync($"/bookings/{Guid.NewGuid()}");
+        var response = await client.GetAsync("/bookings");
 
         Assert.True(response.StatusCode == HttpStatusCode.Unauthorized, $"{reason}: {response.StatusCode}");
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -49,7 +49,8 @@ public sealed class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal(
             [
                 "/alive", "/health", "/openapi", "/operations", "/organizations", "/organizations/{organizationId:guid}",
-                "/organizations/{organizationId:guid}/services", "/organizations/{organizationId:guid}/specialists", "/scalar",
+                "/organizations/{organizationId:guid}/services", "/organizations/{organizationId:guid}/specialists",
+                "/organizations/{organizationId:guid}/weeks/{week}/free-times", "/scalar",
             ],
             open);
     }

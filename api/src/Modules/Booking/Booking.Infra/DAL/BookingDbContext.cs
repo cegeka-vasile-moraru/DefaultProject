@@ -24,6 +24,9 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+        // For the constraint that keeps a Specialist's Bookings apart. EF Core cannot express that one, so it is SQL in
+        // the migrations.
+        modelBuilder.HasPostgresExtension("btree_gist");
 
         modelBuilder.Entity<Organization>(b =>
         {
@@ -64,7 +67,6 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             b.ToTable("work_weeks");
             b.HasKey(x => x.Id);
             b.Property(x => x.Id).ValueGeneratedNever();
-            b.Ignore(x => x.Week);
             b.Property(x => x.Hours).StoredAsJson();
             b.Property(x => x.HoursWhenConfirmed).StoredAsJson();
             b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
@@ -77,6 +79,11 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             b.ToTable("bookings");
             b.HasKey(x => x.Id);
             b.Property(x => x.Id).ValueGeneratedNever();
+            b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Service>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Specialist>().WithMany().HasForeignKey(x => x.SpecialistId).OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.OrganizationId, x.StartsAt });
+            b.HasIndex(x => x.CustomerId);
         });
     }
 }

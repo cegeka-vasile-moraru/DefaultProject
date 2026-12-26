@@ -5,5 +5,6 @@ public interface IBookingRepository
 {
     void Add(Booking booking);
 
-    Task<Booking?> FindAsync(Guid id, Guid customerId, CancellationToken cancellationToken);
+    // Those that start in this period, at every Specialist of the Organization.
+    Task<IReadOnlyList<Booking>> ListAsync(Guid organizationId, TimeSlot period, CancellationToken cancellationToken);
 }

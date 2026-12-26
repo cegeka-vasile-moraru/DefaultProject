@@ -12,6 +12,10 @@ public static class WorkWeekErrors
         code: "WorkWeek.AlreadyConfirmed",
         description: "This week is already confirmed.");
 
+    public static readonly Error NotConfirmed = Error.Conflict(
+        code: "WorkWeek.NotConfirmed",
+        description: "The hours of this week are not confirmed yet, so no Specialist can be chosen.");
+
     public static readonly Error HoursOutsideTheWeek = Error.Validation(
         code: "WorkWeek.Hours.OutsideTheWeek",
         description: "Every date must be in this week.");

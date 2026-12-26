@@ -1,3 +1,4 @@
+using Csiusa.Booking.Domain.Bookings;
 using Csiusa.DomainModel;
 
 namespace Csiusa.Booking.Domain.Services;
@@ -14,6 +15,8 @@ public sealed class Service : AggregateRoot
     public decimal Price { get; private set; }
     public int DurationMinutes { get; private set; }
 
+    public TimeSpan Duration => TimeSpan.FromMinutes(DurationMinutes);
+
     public bool IsDefault { get; private set; }
     public bool IsActive { get; private set; }
     public bool IsDeleted { get; private set; }
@@ -29,6 +32,8 @@ public sealed class Service : AggregateRoot
             IsDefault = isDefault,
             IsActive = true,
         };
+
+    public TimeSlot TimeSlotFrom(DateTimeOffset startsAt) => new(startsAt, startsAt + Duration);
 
     public void Update(string name, bool isDefault, bool isActive)
     {
