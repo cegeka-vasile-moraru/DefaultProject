@@ -18,5 +18,5 @@ internal static class ErrorSimulation
         }));
 
     public static void MapErrorSimulation(this IEndpointRouteBuilder app) =>
-        app.MapGet("/api/operations/admin/errors/too-many-requests", () => Results.NoContent()).RequireRateLimiting(Policy);
+        app.MapGet("/api/operations/admin/errors/too-many-requests", Results.NoContent).RequireRateLimiting(Policy);
 }

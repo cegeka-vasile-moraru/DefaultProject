@@ -70,6 +70,19 @@ public sealed class TelemetryTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task Calls_to_alive_are_not_exported_but_calls_to_health_are()
+    {
+        var client = Factory.CreateClient();
+        (await client.GetAsync("/alive")).EnsureSuccessStatusCode();
+        (await client.GetAsync("/health")).EnsureSuccessStatusCode();
+
+        // Called second, so once its span is out, one for /alive would be too.
+        await WaitForAsync(() => Factory.Telemetry.Spans.FirstOrDefault(span => Equals(span.GetTagItem("url.path"), "/health")));
+
+        Assert.DoesNotContain(Factory.Telemetry.Spans, span => Equals(span.GetTagItem("url.path"), "/alive"));
+    }
+
+    [Fact]
     public async Task Startup_migrations_are_a_span_with_their_sql_beneath_it()
     {
         var migrate = await WaitForAsync(() => Factory.Telemetry.Spans.FirstOrDefault(span =>
