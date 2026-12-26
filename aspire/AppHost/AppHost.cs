@@ -25,7 +25,13 @@ var api = builder.AddDotnetProject("api", "../../api/src/Api/Api.csproj")
     .WithSecrets("Booking", "Identity", "Operations", "Auth0:Domain", "Auth0:Audience")
     .WithReference(appdb)
     .WaitFor(appdb)
-    .WithHttpHealthCheck("/alive", endpointName: "http");
+    .WithHttpHealthCheck("/alive", endpointName: "http")
+    // The API's bare address answers 404, so the dashboard links to its OpenAPI page instead.
+    .WithUrls(context => context.Urls.ForEach(url =>
+    {
+        url.DisplayText = $"Scalar ({url.Endpoint?.EndpointName})";
+        url.Url = $"{url.Url.TrimEnd('/')}/scalar";
+    }));
 
 var bff = builder.AddDotnetProject("bff", "../../ui/bff/Bff.csproj")
     .WithSecrets("Auth0")
