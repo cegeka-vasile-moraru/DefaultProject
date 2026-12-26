@@ -1,10 +1,10 @@
-import { Component, ViewEncapsulation, computed, inject, linkedSignal } from '@angular/core';
-import { MatButton } from '@angular/material/button';
+import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { DayPilot, DayPilotModule } from '@daypilot/daypilot-lite-angular';
 import { colorsOf } from '../calendar/calendar-colors';
 import { CalendarPage } from '../calendar/calendar-page';
 import { SLOT_MINUTES, hoursOf, localTime, slotEnd, summaryOf } from '../calendar/free-day';
 import { MonthAhead } from '../calendar/month-ahead';
+import { MonthSwitch, shownMonth } from '../calendar/month-switch';
 
 // The column of the times at which nobody can be chosen.
 const ANYONE = 'anyone';
@@ -20,7 +20,7 @@ const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric',
 
 @Component({
   selector: 'app-home2',
-  imports: [CalendarPage, DayPilotModule, MatButton],
+  imports: [CalendarPage, DayPilotModule, MonthSwitch],
   providers: [MonthAhead],
   // The calendar's own elements are not this component's, so its styles have to be global.
   encapsulation: ViewEncapsulation.None,
@@ -31,23 +31,12 @@ const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric',
         @if (dayConfig(); as config) {
           <daypilot-calendar [config]="config" [events]="times()" />
         } @else if (monthConfig(); as config) {
-          <div class="mb-4 flex flex-wrap items-center gap-3">
-            <button
-              matButton="outlined"
-              [disabled]="shownMonth() === months()[0]"
-              (click)="shownMonth.set(months()[0])"
-            >
-              Previous month
-            </button>
-            <button
-              matButton="outlined"
-              [disabled]="shownMonth() === months().at(-1)"
-              (click)="shownMonth.set(months().at(-1)!)"
-            >
-              Next month
-            </button>
-            <h2 class="text-xl" aria-live="polite">{{ monthLabel() }}</h2>
-          </div>
+          <app-month-switch
+            [label]="monthLabel()"
+            [at]="at()"
+            [count]="months().length"
+            (move)="at.set($event)"
+          />
           <daypilot-month [config]="config" [events]="days()" />
         }
       </ng-template>
@@ -57,17 +46,15 @@ const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric',
 export default class Home2 {
   protected readonly month = inject(MonthAhead);
 
-  // The free edition draws whole calendar months only, and a month ahead is nearly always in two.
-  protected readonly months = computed(() => [
-    ...new Set(this.month.shownDays().map((day) => day.date.slice(0, 7))),
-  ]);
-  protected readonly shownMonth = linkedSignal<string[], string>({
-    source: this.months,
-    computation: (months, previous) =>
-      previous && months.includes(previous.value) ? previous.value : months[0],
+  // The free edition draws whole calendar months only.
+  protected readonly months = computed(() => {
+    const days = this.month.shownDays();
+    const names = new Set(days.map(({ date }) => date.slice(0, 7)));
+    return [...names].map((name) => days.filter(({ date }) => date.startsWith(name)));
   });
+  protected readonly at = shownMonth(this.month, this.months);
   protected readonly monthLabel = computed(() =>
-    MONTH.format(new Date(`${this.shownMonth()}-01T00:00:00Z`)),
+    MONTH.format(new Date(`${this.months()[this.at()][0].date}T00:00:00Z`)),
   );
 
   protected readonly monthConfig = computed<DayPilot.MonthConfig | null>(() => {
@@ -83,7 +70,7 @@ export default class Home2 {
     };
     return {
       ...READ_ONLY,
-      startDate: `${this.shownMonth()}-01`,
+      startDate: this.months()[this.at()][0].date,
       weekStarts: 1,
       eventBarVisible: false,
       onBeforeHeaderRender: ({ header }) => {

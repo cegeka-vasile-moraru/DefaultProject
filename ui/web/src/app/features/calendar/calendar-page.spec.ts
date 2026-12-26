@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -8,10 +8,11 @@ import { HomeOrganization } from '../../core/home-organization';
 import { SessionService } from '../../core/session';
 import { CalendarPage } from './calendar-page';
 import { MonthAhead } from './month-ahead';
+import { MonthSwitch, shownMonth } from './month-switch';
 
 // Instead of a library's calendar: the days and times it would draw.
 @Component({
-  imports: [CalendarPage],
+  imports: [CalendarPage, MonthSwitch],
   providers: [MonthAhead],
   template: `
     <app-calendar-page>
@@ -23,6 +24,14 @@ import { MonthAhead } from './month-ahead';
             </button>
           }
         } @else {
+          @if (months().length) {
+            <app-month-switch
+              [label]="months()[at()][0].date"
+              [at]="at()"
+              [count]="months().length"
+              (move)="at.set($event)"
+            />
+          }
           @for (day of month.shownDays(); track day.date) {
             <button (click)="month.open(day.date)">{{ day.date }}: {{ day.times.length }}</button>
           }
@@ -33,6 +42,9 @@ import { MonthAhead } from './month-ahead';
 })
 class Calendar {
   protected readonly month = inject(MonthAhead);
+  // A day each.
+  protected readonly months = computed(() => this.month.shownDays().map((day) => [day]));
+  protected readonly at = shownMonth(this.month, this.months);
 }
 
 describe('CalendarPage', () => {
@@ -137,6 +149,21 @@ describe('CalendarPage', () => {
 
     await click('Back to the month');
     expect(buttons()).toContain('2027-01-04: 2');
+  });
+
+  it('goes to the next month, and back to the month of the day that was open', async () => {
+    await open(confirmed);
+    const shown = () => page.querySelector('app-month-switch h2')?.textContent;
+
+    expect(shown()).toBe('2027-01-04');
+    await click('Next month');
+    expect(shown()).toBe('2027-01-05');
+    await click('Next month');
+    expect(shown()).toBe('2027-01-05');
+
+    await click('2027-01-04: 2');
+    await click('Back to the month');
+    expect(shown()).toBe('2027-01-04');
   });
 
   it('shows only the times of the specialists that are selected', async () => {

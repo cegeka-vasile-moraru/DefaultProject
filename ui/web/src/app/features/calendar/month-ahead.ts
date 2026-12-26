@@ -17,8 +17,8 @@ interface Choice {
   specialist?: string | null;
 }
 
-// The free times of this browser's Organization for a month from today, and what is chosen in them. Every choice is kept
-// in the address, so it survives signing in. Provided by each calendar page.
+// The free times of this browser's Organization on every day that can be booked, and what is chosen in them. Every choice
+// is kept in the address, so it survives signing in. Provided by each calendar page.
 @Injectable()
 export class MonthAhead {
   private readonly api = inject(Api);

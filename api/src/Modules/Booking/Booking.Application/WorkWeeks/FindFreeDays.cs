@@ -9,8 +9,8 @@ using Wolverine.Attributes;
 
 namespace Csiusa.Booking.Application.WorkWeeks;
 
-// When a Service can be booked in the month ahead, for the calendars: every day of it from today, also one without free
-// times.
+// When a Service can be booked, for the calendars: every day from today to the last that can be booked, also one without
+// free times.
 public sealed record FindFreeDays([property: Audit] Guid OrganizationId, Guid ServiceId);
 
 public sealed record FreeDay(DateOnly Date, bool IsConfirmed, IReadOnlyList<FreeTime> Times);
@@ -38,7 +38,7 @@ public static class FindFreeDaysHandler
 
         var now = new DateTimeOffset(clock.UtcNow);
         var today = localTime.Zone.DateOf(now);
-        var last = today.AddMonths(1);
+        var last = localTime.Zone.DateOf(now.AddDays(Domain.Bookings.Booking.MaxDaysAhead));
         var days = new List<FreeDay>();
         for (var monday = IsoWeek.Of(today).Monday; monday <= last; monday = monday.AddDays(7))
         {

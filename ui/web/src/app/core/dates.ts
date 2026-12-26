@@ -4,7 +4,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const LONG_DAY = format({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const SHORT_DAY = format({ weekday: 'short', day: 'numeric', month: 'short' });
-const WEEK = format({ day: 'numeric', month: 'long', year: 'numeric' });
+const RANGE = format({ day: 'numeric', month: 'long', year: 'numeric' });
 
 export const dateOf = (time: string) => time.slice(0, 10);
 export const timeOf = (time: string) => time.slice(11, 16);
@@ -40,8 +40,10 @@ export const addWeeks = (week: string, weeks: number) => weekOf(addDays(mondayOf
 export const daysOf = (week: string) =>
   Array.from({ length: 7 }, (_, day) => addDays(mondayOf(week), day));
 
-export const weekLabel = (week: string) =>
-  WEEK.formatRange(parse(mondayOf(week)), parse(addDays(mondayOf(week), 6)));
+export const rangeLabel = (first: string, last: string) =>
+  RANGE.formatRange(parse(first), parse(last));
+
+export const weekLabel = (week: string) => rangeLabel(mondayOf(week), addDays(mondayOf(week), 6));
 
 // The week in an address, which can be missing or mistyped.
 export function weekFrom(text: string | undefined): string {

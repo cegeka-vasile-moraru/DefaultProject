@@ -4,11 +4,14 @@ import dayGridPlugin from '@fullcalendar/angular/daygrid';
 import interactionPlugin from '@fullcalendar/angular/interaction';
 import themePlugin from '@fullcalendar/angular/themes/monarch';
 import timeGridPlugin from '@fullcalendar/angular/timegrid';
-import { addDays, daysOf, weekOf } from '../../core/dates';
+import { addDays, addWeeks, daysOf, rangeLabel, weekOf } from '../../core/dates';
 import { colorsOf } from '../calendar/calendar-colors';
 import { CalendarPage } from '../calendar/calendar-page';
 import { SLOT_MINUTES, hoursOf, localTime, slotEnd, summaryOf } from '../calendar/free-day';
 import { MonthAhead } from '../calendar/month-ahead';
+import { MonthSwitch, shownMonth } from '../calendar/month-switch';
+
+const WEEKS_SHOWN = 5;
 
 const COMMON: CalendarOptions = {
   plugins: [themePlugin, dayGridPlugin, timeGridPlugin, interactionPlugin],
@@ -21,7 +24,7 @@ const COMMON: CalendarOptions = {
 
 @Component({
   selector: 'app-home1',
-  imports: [CalendarPage, FullCalendarModule],
+  imports: [CalendarPage, FullCalendarModule, MonthSwitch],
   providers: [MonthAhead],
   // The calendar's own elements are not this component's, so its styles have to be global.
   encapsulation: ViewEncapsulation.None,
@@ -32,6 +35,12 @@ const COMMON: CalendarOptions = {
         @if (dayOptions(); as options) {
           <full-calendar [options]="options" />
         } @else if (monthOptions(); as options) {
+          <app-month-switch
+            [label]="monthLabel()"
+            [at]="at()"
+            [count]="months().length"
+            (move)="at.set($event)"
+          />
           <full-calendar [options]="options" />
         }
       </ng-template>
@@ -41,10 +50,24 @@ const COMMON: CalendarOptions = {
 export default class Home1 {
   protected readonly month = inject(MonthAhead);
 
-  // Whole weeks from this one, rather than a calendar month: a month ahead is nearly always in two of those.
-  protected readonly monthOptions = computed<CalendarOptions | null>(() => {
+  // Whole weeks from this one, rather than calendar months: the first of those can be nearly over.
+  protected readonly months = computed(() => {
     const days = this.month.shownDays();
-    if (this.month.day() || !days.length) {
+    if (!days.length) {
+      return [];
+    }
+    const next = daysOf(addWeeks(weekOf(days[0].date), WEEKS_SHOWN))[0];
+    return [days.filter(({ date }) => date < next), days.filter(({ date }) => date >= next)];
+  });
+  protected readonly at = shownMonth(this.month, this.months);
+  protected readonly monthLabel = computed(() => {
+    const days = this.months()[this.at()];
+    return rangeLabel(days[0].date, days[days.length - 1].date);
+  });
+
+  protected readonly monthOptions = computed<CalendarOptions | null>(() => {
+    const days = this.months()[this.at()];
+    if (this.month.day() || !days) {
       return null;
     }
     const [first, last] = [days[0].date, days[days.length - 1].date];

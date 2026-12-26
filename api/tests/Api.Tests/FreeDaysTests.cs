@@ -7,7 +7,7 @@ namespace Csiusa.Api.Tests;
 public sealed class FreeDaysTests(ApiFactory factory) : ApiTest(factory)
 {
     [Fact]
-    public async Task The_month_ahead_is_public_and_names_who_can_be_chosen_at_each_time()
+    public async Task Every_day_that_can_be_booked_is_public_and_names_who_can_be_chosen_at_each_time()
     {
         var client = Factory.CreateClient();
         var salon = await Salon.OpenAsync(client);
@@ -19,8 +19,8 @@ public sealed class FreeDaysTests(ApiFactory factory) : ApiTest(factory)
 
         var days = await GetAsync(visitor, salon);
 
-        // Every day from today, Monday, also the weekends without a free time.
-        Assert.Equal(Enumerable.Range(0, 32).Select(Salon.Monday.AddDays), days.Select(day => day.Date));
+        // Eight weeks from today, Monday, also the weekends without a free time.
+        Assert.Equal(Enumerable.Range(0, 57).Select(Salon.Monday.AddDays), days.Select(day => day.Date));
         Assert.Equal(ApiFactory.Now, days[0].Times[0].StartsAt);
         Assert.Empty(days[5].Times);
 
