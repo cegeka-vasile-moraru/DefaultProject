@@ -115,6 +115,28 @@ Content-Type: application/json
   "isActive": true
 }
 
+### A week of the Organization, with the hours of each active Specialist: 200. Until it is confirmed, whoever has no
+### hours entered yet gets those of the last confirmed week.
+GET {{baseUrl}}/organizations/{{organizationId}}/manage/weeks/2027-W01
+Authorization: Bearer {{accessToken}}
+
+### Set one Specialist's hours for the whole week, in local time: 204. A day without a range is a day off.
+PUT {{baseUrl}}/organizations/{{organizationId}}/manage/weeks/2027-W01/specialists/{{specialistId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "hours": [
+    { "date": "2027-01-04", "from": "09:00:00", "to": "13:00:00" },
+    { "date": "2027-01-04", "from": "14:00:00", "to": "18:00:00" },
+    { "date": "2027-01-05", "from": "09:00:00", "to": "13:00:00" }
+  ]
+}
+
+### Confirm the week for every Specialist at once: 204, a second time 409
+POST {{baseUrl}}/organizations/{{organizationId}}/manage/weeks/2027-W01/confirm
+Authorization: Bearer {{accessToken}}
+
 ### Delete a Specialist, for good: 204
 DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}
 Authorization: Bearer {{accessToken}}

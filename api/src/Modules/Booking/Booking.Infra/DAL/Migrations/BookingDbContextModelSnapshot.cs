@@ -167,6 +167,40 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                     b.ToTable("specialists", "booking");
                 });
 
+            modelBuilder.Entity("Csiusa.Booking.Domain.WorkWeeks.WorkWeek", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("EnteredFor")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<string>("Hours")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("HoursWhenConfirmed")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<bool>("IsConfirmed")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly>("Monday")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "Monday")
+                        .IsUnique();
+
+                    b.ToTable("work_weeks", "booking");
+                });
+
             modelBuilder.Entity("Csiusa.Booking.Domain.Services.Service", b =>
                 {
                     b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
@@ -177,6 +211,15 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                 });
 
             modelBuilder.Entity("Csiusa.Booking.Domain.Specialists.Specialist", b =>
+                {
+                    b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Csiusa.Booking.Domain.WorkWeeks.WorkWeek", b =>
                 {
                     b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
                         .WithMany()

@@ -2,6 +2,7 @@ using Csiusa.Booking.Application.Bookings;
 using Csiusa.Booking.Application.Organizations;
 using Csiusa.Booking.Application.Services;
 using Csiusa.Booking.Application.Specialists;
+using Csiusa.Booking.Application.WorkWeeks;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
@@ -20,6 +21,7 @@ public static class BookingApplication
         services.AddScoped<IValidator<UpdateService>, UpdateServiceValidator>();
         services.AddScoped<IValidator<AddSpecialist>, AddSpecialistValidator>();
         services.AddScoped<IValidator<UpdateSpecialist>, UpdateSpecialistValidator>();
+        services.AddScoped<IValidator<SetSpecialistHours>, SetSpecialistHoursValidator>();
         return services;
     }
 }

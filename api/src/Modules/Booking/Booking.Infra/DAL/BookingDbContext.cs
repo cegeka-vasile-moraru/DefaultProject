@@ -1,6 +1,7 @@
 using Csiusa.Booking.Domain.Organizations;
 using Csiusa.Booking.Domain.Services;
 using Csiusa.Booking.Domain.Specialists;
+using Csiusa.Booking.Domain.WorkWeeks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
@@ -17,6 +18,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
     public DbSet<Service> Services => Set<Service>();
 
     public DbSet<Specialist> Specialists => Set<Specialist>();
+
+    public DbSet<WorkWeek> WorkWeeks => Set<WorkWeek>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +57,19 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             b.Property(x => x.Id).ValueGeneratedNever();
             b.HasQueryFilter(x => !x.IsDeleted);
             b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WorkWeek>(b =>
+        {
+            b.ToTable("work_weeks");
+            b.HasKey(x => x.Id);
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Ignore(x => x.Week);
+            b.Property(x => x.Hours).StoredAsJson();
+            b.Property(x => x.HoursWhenConfirmed).StoredAsJson();
+            b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
+            // WorkWeekRepository.LockAsync relies on it to start a week only once.
+            b.HasIndex(x => new { x.OrganizationId, x.Monday }).IsUnique();
         });
 
         modelBuilder.Entity<Domain.Bookings.Booking>(b =>
