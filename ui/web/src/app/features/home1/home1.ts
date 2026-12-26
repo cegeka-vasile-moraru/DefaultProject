@@ -28,11 +28,13 @@ const COMMON: CalendarOptions = {
   styleUrl: './home1.css',
   template: `
     <app-calendar-page>
-      @if (dayOptions(); as options) {
-        <full-calendar [options]="options" />
-      } @else if (monthOptions(); as options) {
-        <full-calendar [options]="options" />
-      }
+      <ng-template>
+        @if (dayOptions(); as options) {
+          <full-calendar [options]="options" />
+        } @else if (monthOptions(); as options) {
+          <full-calendar [options]="options" />
+        }
+      </ng-template>
     </app-calendar-page>
   `,
 })

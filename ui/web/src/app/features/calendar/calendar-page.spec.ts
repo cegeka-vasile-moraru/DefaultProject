@@ -15,17 +15,19 @@ import { MonthAhead } from './month-ahead';
   providers: [MonthAhead],
   template: `
     <app-calendar-page>
-      @if (month.day(); as day) {
-        @for (time of day.times; track time.startsAt) {
-          <button (click)="month.chooseTime(time.startsAt)">
-            {{ time.startsAt.slice(11, 16) }} {{ month.namesOf(time.specialistIds) }}
-          </button>
+      <ng-template>
+        @if (month.day(); as day) {
+          @for (time of day.times; track time.startsAt) {
+            <button (click)="month.chooseTime(time.startsAt)">
+              {{ time.startsAt.slice(11, 16) }} {{ month.namesOf(time.specialistIds) }}
+            </button>
+          }
+        } @else {
+          @for (day of month.shownDays(); track day.date) {
+            <button (click)="month.open(day.date)">{{ day.date }}: {{ day.times.length }}</button>
+          }
         }
-      } @else {
-        @for (day of month.shownDays(); track day.date) {
-          <button (click)="month.open(day.date)">{{ day.date }}: {{ day.times.length }}</button>
-        }
-      }
+      </ng-template>
     </app-calendar-page>
   `,
 })

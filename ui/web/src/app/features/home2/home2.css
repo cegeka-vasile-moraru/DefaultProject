@@ -1,0 +1,32 @@
+/* DayPilot's look in Material's colours, which follow light and dark mode by themselves. */
+app-home2 .month_default_main {
+  --dp-month-border-color: var(--mat-sys-outline-variant);
+  --dp-month-cell-border-color: var(--mat-sys-outline-variant);
+  --dp-month-cell-bg-color: var(--mat-sys-surface);
+  --dp-month-cell-business-bg-color: var(--mat-sys-surface);
+  --dp-month-header-bg-color: var(--mat-sys-surface-container);
+  --dp-month-header-color: var(--mat-sys-on-surface);
+  --dp-month-event-padding: 2px 4px;
+  --dp-month-font-family: inherit;
+}
+
+app-home2 .calendar_default_main {
+  --dp-calendar-border-color: var(--mat-sys-outline-variant);
+  --dp-calendar-cell-border-color: var(--mat-sys-outline-variant);
+  --dp-calendar-cell-bg-color: var(--mat-sys-surface);
+  --dp-calendar-cell-business-bg-color: var(--mat-sys-surface);
+  --dp-calendar-header-bg-color: var(--mat-sys-surface-container);
+  --dp-calendar-header-color: var(--mat-sys-on-surface);
+  --dp-calendar-now-indicator-color: var(--mat-sys-error);
+  --dp-calendar-font-family: inherit;
+}
+
+/* These have no variable. */
+app-home2 .month_default_cell_header,
+app-home2 .calendar_default_rowheader_inner {
+  color: var(--mat-sys-on-surface);
+}
+
+app-home2 .month_default_event_inner {
+  white-space: nowrap;
+}

@@ -26,6 +26,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home1/home1'),
   },
   {
+    path: 'home2',
+    title: 'Book | Booking',
+    canActivate: [hasHomeOrganization],
+    loadComponent: () => import('./features/home2/home2'),
+  },
+  {
     path: 'organizations/:organizationId',
     title: 'Book | Booking',
     loadComponent: () => import('./features/organization/organization'),

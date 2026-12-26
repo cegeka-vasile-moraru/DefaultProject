@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, TemplateRef, computed, contentChild, inject } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { longDay } from '../../core/dates';
 import { money } from '../../core/money';
@@ -9,9 +10,10 @@ import { OrganizationLogo } from '../../shared/components/organization-logo';
 import { MonthAhead } from './month-ahead';
 
 // Everything around a calendar, whichever library draws the one inside: what it shows, the day that is open, and booking.
+// The calendar comes in an <ng-template>, because DayPilot must be created in the document and not projected into it later.
 @Component({
   selector: 'app-calendar-page',
-  imports: [BookingBar, ChoiceButton, LoadState, MatButton, OrganizationLogo],
+  imports: [BookingBar, ChoiceButton, LoadState, MatButton, NgTemplateOutlet, OrganizationLogo],
   template: `
     <div class="mx-auto flex max-w-6xl flex-col gap-6">
       @if (month.organization.hasValue()) {
@@ -88,7 +90,7 @@ import { MonthAhead } from './month-ahead';
                 </p>
               }
             }
-            <ng-content />
+            <ng-container [ngTemplateOutlet]="calendar()" />
           } @else {
             <app-load-state [resource]="month.days" />
           }
@@ -97,7 +99,7 @@ import { MonthAhead } from './month-ahead';
             <p role="alert">The time you chose is not free any more. Choose another one.</p>
           }
           <div class="sticky bottom-0 z-10 flex flex-col gap-2">
-            @if (month.candidates().length > 1) {
+            @if (month.candidates().length > 1 && !month.specialist()) {
               <section class="flex flex-col gap-2 rounded-xl bg-surface-container p-4">
                 <h2 class="text-base font-medium">With whom?</h2>
                 <div class="flex flex-wrap gap-2">
@@ -132,6 +134,7 @@ import { MonthAhead } from './month-ahead';
   `,
 })
 export class CalendarPage {
+  protected readonly calendar = contentChild.required(TemplateRef);
   protected readonly month = inject(MonthAhead);
   protected readonly money = money;
   protected readonly longDay = longDay;
