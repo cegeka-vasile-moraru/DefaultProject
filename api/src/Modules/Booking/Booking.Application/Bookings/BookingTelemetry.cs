@@ -18,6 +18,9 @@ public static class BookingTelemetry
         "csiusa.booking.bookings.confirmed", "{booking}",
         "Bookings the domain accepted. One whose commit then fails, such as a duplicate id, still counts.");
 
+    private static readonly Counter<long> Requested = Meter.CreateCounter<long>(
+        "csiusa.booking.bookings.requested", "{booking}", "Requests the domain accepted, in a week that is not confirmed yet.");
+
     private static readonly Counter<long> Rejected = Meter.CreateCounter<long>(
         "csiusa.booking.bookings.rejected", "{booking}", "Bookings a business rule refused, by the first error's code.");
 
@@ -25,7 +28,17 @@ public static class BookingTelemetry
     internal static Activity? StartConfirming(Guid bookingId) =>
         ActivitySource.StartActivity("booking.confirm")?.SetTag("booking.id", bookingId);
 
-    internal static void RecordConfirmed(Activity? activity)
+    internal static Activity? StartRequesting(Guid bookingId) =>
+        ActivitySource.StartActivity("booking.request")?.SetTag("booking.id", bookingId);
+
+    internal static void RecordRequested(Activity? activity)
+    {
+        activity?.SetTag("booking.outcome", "requested");
+        Requested.Add(1);
+    }
+
+    // No activity: a request that became Confirmed later.
+    internal static void RecordConfirmed(Activity? activity = null)
     {
         activity?.SetTag("booking.outcome", "confirmed");
         Confirmed.Add(1);

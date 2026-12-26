@@ -37,6 +37,9 @@ internal sealed record Salon(Guid Id, Guid Haircut, Guid Ana)
 
     public BookRequest NewBooking() => new(Guid.NewGuid(), Haircut, Ana, Tomorrow);
 
+    // Without a Specialist, as in a week that is not confirmed yet.
+    public BookRequest NewRequest() => NewBooking() with { SpecialistId = null };
+
     public async Task<BookingResponse> BookAsync(HttpClient client, BookRequest? request = null)
     {
         request ??= NewBooking();

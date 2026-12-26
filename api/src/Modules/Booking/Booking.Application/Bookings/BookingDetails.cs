@@ -1,6 +1,9 @@
+using Csiusa.Booking.Domain.Bookings;
+
 namespace Csiusa.Booking.Application.Bookings;
 
-// A Booking to show: with the names behind its ids, also of what was deleted since, and in local time.
+// A Booking to show: with the names behind its ids, also of what was deleted since, and in local time. It has a Specialist
+// only once Confirmed: whom a request holds is nobody's business yet (ADR-0012).
 public sealed record BookingDetails(
     Guid Id,
     Guid OrganizationId,
@@ -10,7 +13,8 @@ public sealed record BookingDetails(
     string ServiceName,
     decimal Price,
     string Currency,
-    Guid SpecialistId,
-    string SpecialistName,
+    BookingStatus Status,
+    Guid? SpecialistId,
+    string? SpecialistName,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt);

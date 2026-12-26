@@ -15,6 +15,8 @@ public sealed class Specialist : AggregateRoot
     public bool IsActive { get; private set; }
     public bool IsDeleted { get; private set; }
 
+    public bool CanPerform(Guid serviceId) => IsActive && ServiceIds.Contains(serviceId);
+
     public static Specialist Create(Guid id, Guid organizationId, string name, IEnumerable<Guid> serviceIds) =>
         new() { Id = id, OrganizationId = organizationId, Name = name, ServiceIds = [.. serviceIds.Distinct()], IsActive = true };
 

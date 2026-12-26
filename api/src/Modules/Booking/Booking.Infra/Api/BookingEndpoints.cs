@@ -22,7 +22,9 @@ internal static class BookingEndpoints
             IMessageBus bus, CancellationToken ct) =>
         {
             var customerId = await customers.FindOrCreateIdAsync(user, ct);
-            var result = await bus.InvokeAsync<ErrorOr<Created>>(request.ToCommand(organizationId, customerId), ct);
+            var result = request.SpecialistId is { } specialistId
+                ? await bus.InvokeAsync<ErrorOr<Created>>(request.ToBookSpecialist(organizationId, customerId, specialistId), ct)
+                : await bus.InvokeAsync<ErrorOr<Created>>(request.ToRequestBooking(organizationId, customerId), ct);
             return result.Match(
                 _ => Results.Created($"/organizations/{organizationId}/bookings/{request.BookingId}", new { request.BookingId }),
                 errors => errors.ToProblem());

@@ -40,8 +40,8 @@ public sealed class BookSpecialistTests(ApiFactory factory) : ApiTest(factory)
 
         var overlapping = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO booking.bookings ("Id", "OrganizationId", "CustomerId", "SpecialistId", "ServiceId", "StartsAt", "EndsAt")
-            SELECT gen_random_uuid(), "OrganizationId", "CustomerId", "SpecialistId", "ServiceId",
+            INSERT INTO booking.bookings ("Id", "OrganizationId", "CustomerId", "SpecialistId", "ServiceId", "CreatedAt", "Status", "StartsAt", "EndsAt")
+            SELECT gen_random_uuid(), "OrganizationId", "CustomerId", "SpecialistId", "ServiceId", "CreatedAt", "Status",
                 "StartsAt" + interval '15 minutes', "EndsAt" + interval '15 minutes'
             FROM booking.bookings
             """));

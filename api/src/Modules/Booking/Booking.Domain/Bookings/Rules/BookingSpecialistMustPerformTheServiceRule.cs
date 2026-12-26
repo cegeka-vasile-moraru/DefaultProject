@@ -8,5 +8,5 @@ internal sealed record BookingSpecialistMustPerformTheServiceRule(Specialist Spe
 {
     public Error Error => BookingErrors.ServiceNotPerformed;
 
-    public bool IsBroken() => !Specialist.ServiceIds.Contains(ServiceId);
+    public bool IsBroken() => !Specialist.CanPerform(ServiceId);
 }

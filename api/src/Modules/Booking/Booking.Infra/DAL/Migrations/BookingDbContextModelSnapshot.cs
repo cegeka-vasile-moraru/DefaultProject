@@ -30,11 +30,17 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("HeldSpecialistId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
@@ -42,15 +48,21 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                     b.Property<Guid>("ServiceId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("SpecialistId")
+                    b.Property<Guid?>("SpecialistId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("StartsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("HeldSpecialistId");
 
                     b.HasIndex("ServiceId");
 
@@ -215,6 +227,11 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
 
             modelBuilder.Entity("Csiusa.Booking.Domain.Bookings.Booking", b =>
                 {
+                    b.HasOne("Csiusa.Booking.Domain.Specialists.Specialist", null)
+                        .WithMany()
+                        .HasForeignKey("HeldSpecialistId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
                         .WithMany()
                         .HasForeignKey("OrganizationId")
@@ -230,8 +247,7 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                     b.HasOne("Csiusa.Booking.Domain.Specialists.Specialist", null)
                         .WithMany()
                         .HasForeignKey("SpecialistId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Csiusa.Booking.Domain.Services.Service", b =>

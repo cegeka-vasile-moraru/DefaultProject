@@ -33,5 +33,10 @@ internal static class BookingTestData
         Domain.Bookings.Booking.Confirm(Guid.NewGuid(), Guid.NewGuid(), Haircut, specialist ?? Ana, startsAt,
             schedule ?? Schedule(), Now);
 
+    // A request made `minutes` after Now, which holds whoever is free.
+    public static ErrorOr<Domain.Bookings.Booking> Request(DateTimeOffset startsAt, WeekSchedule schedule, int minutes = 0,
+        params Specialist[] specialists) =>
+        Domain.Bookings.Booking.Request(Guid.NewGuid(), Guid.NewGuid(), Haircut, specialists, startsAt, schedule, Now.AddMinutes(minutes));
+
     public static string[] Codes<T>(this ErrorOr<T> result) => [.. result.Errors.Select(error => error.Code)];
 }

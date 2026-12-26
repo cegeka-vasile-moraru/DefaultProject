@@ -46,8 +46,8 @@ public static class BookSpecialistHandler
     // it back instead of publishing it. On an expected failure nothing is added and the event is null, which
     // Wolverine does not cascade: SaveChanges still runs, but has nothing to write.
     public static async Task<(ErrorOr<Created> Result, BookingConfirmed? Event)> Handle(BookSpecialist command,
-        IWorkWeekRepository workWeeks, ActiveServices activeServices, ISpecialistRepository specialists,
-        IBookingRepository bookings, ILocalTime localTime, IDateTimeProvider clock, CancellationToken cancellationToken)
+        WeekLoader weeks, ActiveServices activeServices, ISpecialistRepository specialists, IBookingRepository bookings,
+        IDateTimeProvider clock, CancellationToken cancellationToken)
     {
         using var activity = BookingTelemetry.StartConfirming(command.BookingId);
 
@@ -62,8 +62,7 @@ public static class BookSpecialistHandler
         bookings.Add(booking);
         BookingTelemetry.RecordConfirmed(activity);
 
-        return (Result.Created, new BookingConfirmed(booking.Id, booking.CustomerId, booking.SpecialistId,
-            booking.ServiceId, booking.StartsAt, booking.EndsAt));
+        return (Result.Created, booking.ToConfirmed());
 
         async Task<ErrorOr<Domain.Bookings.Booking>> ConfirmAsync()
         {
@@ -76,8 +75,7 @@ public static class BookSpecialistHandler
                 return start.Errors;
             }
 
-            var week = IsoWeek.Of(localTime.Zone.DateOf(command.StartsAt));
-            if (await workWeeks.LockAsync(command.OrganizationId, week, cancellationToken) is not { } workWeek)
+            if (await weeks.LockAsync(command.OrganizationId, command.StartsAt, cancellationToken) is not { } week)
             {
                 return OrganizationErrors.NotFound;
             }
@@ -94,14 +92,13 @@ public static class BookSpecialistHandler
                 return SpecialistErrors.NotFound;
             }
 
-            if (!workWeek.IsConfirmed)
+            if (!week.WorkWeek.IsConfirmed)
             {
                 return WorkWeekErrors.NotConfirmed;
             }
 
-            var taken = await bookings.ListAsync(command.OrganizationId, localTime.Zone.TimeSlotOf(week), cancellationToken);
             return Domain.Bookings.Booking.Confirm(command.BookingId, command.CustomerId, service.Value, specialist,
-                command.StartsAt, new WeekSchedule(workWeek.Hours, taken, localTime.Zone), now);
+                command.StartsAt, week.Schedule, now);
         }
     }
 }

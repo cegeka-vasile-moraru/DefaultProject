@@ -28,4 +28,28 @@ public static class BookingErrors
     public static readonly Error TimeTaken = Error.Conflict(
         code: "Booking.TimeTaken",
         description: "This time was just taken.");
+
+    public static readonly Error NobodyFree = Error.Conflict(
+        code: "Booking.NobodyFree",
+        description: "Nobody is free at this time.");
+
+    public static readonly Error SpecialistRequired = Error.Conflict(
+        code: "Booking.SpecialistRequired",
+        description: "The hours of this week are confirmed, so a Specialist must be chosen.");
+
+    public static readonly Error ServiceNotDefault = Error.Conflict(
+        code: "Booking.ServiceNotDefault",
+        description: "This Service can only be booked once the hours of the week are confirmed.");
+
+    public static readonly Error NotFound = Error.NotFound(
+        code: "Booking.NotFound",
+        description: "There is no such Booking.");
+
+    public static readonly Error NotRequested = Error.Conflict(
+        code: "Booking.NotRequested",
+        description: "This Booking is not waiting for an answer.");
+
+    public static readonly Error AlreadyStarted = Error.Conflict(
+        code: "Booking.AlreadyStarted",
+        description: "This Booking has already started.");
 }

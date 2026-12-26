@@ -82,6 +82,8 @@ public sealed class BookingDbContext(DbContextOptions<BookingDbContext> options)
             b.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Service>().WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Specialist>().WithMany().HasForeignKey(x => x.SpecialistId).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Specialist>().WithMany().HasForeignKey(x => x.HeldSpecialistId).OnDelete(DeleteBehavior.Restrict);
+            b.Property(x => x.Status).HasConversion<string>();
             b.HasIndex(x => new { x.OrganizationId, x.StartsAt });
             b.HasIndex(x => x.CustomerId);
         });

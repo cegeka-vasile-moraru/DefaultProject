@@ -160,6 +160,30 @@ Content-Type: application/json
     client.global.set("bookingId", response.body.bookingId);
 %}
 
+### Request a default Service in a week that is not confirmed yet, without a specialistId: 201, and its status is Requested
+POST {{baseUrl}}/organizations/{{organizationId}}/bookings
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "bookingId": "{{$random.uuid}}",
+  "serviceId": "{{serviceId}}",
+  "startsAt": "2027-01-11T10:00:00+02:00"
+}
+
+### Give a request a Specialist, once its week is confirmed: 204. 409 when it is not waiting for one, or they are not free.
+POST {{baseUrl}}/organizations/{{organizationId}}/manage/bookings/{{bookingId}}/assign
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "specialistId": "{{specialistId}}"
+}
+
+### Decline a request: 204, or 409 when it is not waiting for an answer
+POST {{baseUrl}}/organizations/{{organizationId}}/manage/bookings/{{bookingId}}/decline
+Authorization: Bearer {{accessToken}}
+
 ### Read back the Booking made above: 200. An unknown one, or another Customer's: 404.
 GET {{baseUrl}}/organizations/{{organizationId}}/bookings/{{bookingId}}
 Authorization: Bearer {{accessToken}}

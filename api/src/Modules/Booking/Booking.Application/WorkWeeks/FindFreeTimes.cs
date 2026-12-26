@@ -8,7 +8,8 @@ using Wolverine.Attributes;
 
 namespace Csiusa.Booking.Application.WorkWeeks;
 
-// When a Service can be booked in a week: at one Specialist, or without a SpecialistId at any of them.
+// When a Service can be booked in a week: at one Specialist, or without a SpecialistId at any of them. In a week that is
+// not confirmed yet only the second is possible, on its proposed hours.
 public sealed record FindFreeTimes([property: Audit] Guid OrganizationId, IsoWeek Week, Guid ServiceId, Guid? SpecialistId);
 
 // Times are the possible starts, in local time.
@@ -17,8 +18,8 @@ public sealed record FreeTimes(string Week, bool IsConfirmed, IReadOnlyList<Date
 public static class FindFreeTimesHandler
 {
     public static async Task<ErrorOr<FreeTimes>> Handle(FindFreeTimes query, ActiveServices activeServices,
-        ISpecialistRepository specialists, IWorkWeekRepository workWeeks, IBookingRepository bookings, ILocalTime localTime,
-        IDateTimeProvider clock, CancellationToken cancellationToken)
+        ISpecialistRepository specialists, WeekLoader weeks, ILocalTime localTime, IDateTimeProvider clock,
+        CancellationToken cancellationToken)
     {
         var service = await activeServices.FindAsync(query.OrganizationId, query.ServiceId, cancellationToken);
         if (service.IsError)
@@ -34,23 +35,26 @@ public static class FindFreeTimesHandler
             return SpecialistErrors.NotFound;
         }
 
-        if (await workWeeks.FindAsync(query.OrganizationId, query.Week, cancellationToken) is not { IsConfirmed: true } workWeek)
+        var week = await weeks.ReadAsync(query.OrganizationId, query.Week, cancellationToken);
+        if (!week.WorkWeek.IsConfirmed && query.SpecialistId is not null)
         {
-            return new FreeTimes(query.Week.ToString(), IsConfirmed: false, []);
+            return WorkWeekErrors.NotConfirmed;
         }
 
-        var zone = localTime.Zone;
-        var taken = await bookings.ListAsync(query.OrganizationId, zone.TimeSlotOf(query.Week), cancellationToken);
-        var schedule = new WeekSchedule(workWeek.Hours, taken, zone);
+        if (!week.WorkWeek.IsConfirmed && !service.Value.IsDefault)
+        {
+            return BookingErrors.ServiceNotDefault;
+        }
+
         var now = new DateTimeOffset(clock.UtcNow);
 
         var times = candidates
-            .Where(specialist => specialist.ServiceIds.Contains(query.ServiceId))
-            .SelectMany(specialist => schedule.FreeTimes(specialist.Id, service.Value.Duration))
+            .Where(specialist => specialist.CanPerform(query.ServiceId))
+            .SelectMany(specialist => week.Schedule.FreeTimes(specialist.Id, service.Value.Duration))
             .Distinct()
             .Order()
             .Where(startsAt => !Domain.Bookings.Booking.CheckStart(startsAt, now).IsError)
-            .Select(startsAt => TimeZoneInfo.ConvertTime(startsAt, zone));
-        return new FreeTimes(query.Week.ToString(), IsConfirmed: true, [.. times]);
+            .Select(startsAt => TimeZoneInfo.ConvertTime(startsAt, localTime.Zone));
+        return new FreeTimes(query.Week.ToString(), week.WorkWeek.IsConfirmed, [.. times]);
     }
 }

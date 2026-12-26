@@ -9,9 +9,17 @@ namespace Csiusa.Booking.Infra.Api;
 [Mapper]
 internal static partial class BookingMapper
 {
-    // Every request field must reach the command: a field the API accepts but drops is a bug.
+    // Every request field must reach the command: a field the API accepts but drops is a bug. The SpecialistId comes as
+    // its own parameter, because the endpoint has already checked that there is one.
+    [MapperIgnoreSource(nameof(BookRequest.SpecialistId))]
     [MapperRequiredMapping(RequiredMappingStrategy.Source)]
-    public static partial BookSpecialist ToCommand(this BookRequest request, Guid organizationId, Guid customerId);
+    public static partial BookSpecialist ToBookSpecialist(this BookRequest request, Guid organizationId, Guid customerId,
+        Guid specialistId);
+
+    // Only used when there is no SpecialistId.
+    [MapperIgnoreSource(nameof(BookRequest.SpecialistId))]
+    [MapperRequiredMapping(RequiredMappingStrategy.Source)]
+    public static partial RequestBooking ToRequestBooking(this BookRequest request, Guid organizationId, Guid customerId);
 
     // Every response field must be filled: a field the API promises but leaves empty is a bug.
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]

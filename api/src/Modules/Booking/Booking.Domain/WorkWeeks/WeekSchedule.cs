@@ -1,4 +1,5 @@
 using Csiusa.Booking.Domain.Bookings;
+using Csiusa.Booking.Domain.Specialists;
 
 namespace Csiusa.Booking.Domain.WorkWeeks;
 
@@ -13,8 +14,17 @@ public sealed class WeekSchedule(IEnumerable<AvailableHours> hours, IReadOnlyCol
     // The whole of it within one range: a break in between is a break.
     public bool IsWorking(Guid specialistId, TimeSlot timeSlot) => _hours[specialistId].Any(range => range.Contains(timeSlot));
 
-    public bool IsTaken(Guid specialistId, TimeSlot timeSlot) =>
-        bookings.Any(booking => booking.SpecialistId == specialistId && booking.TimeSlot.Overlaps(timeSlot));
+    // `except`: a request does not stand in its own way.
+    public bool IsTaken(Guid specialistId, TimeSlot timeSlot, Bookings.Booking? except = null) => bookings.Any(booking =>
+        booking.OccupiedSpecialistId == specialistId && booking.TimeSlot.Overlaps(timeSlot) && !booking.Equals(except));
+
+    // Whoever can perform the Service then: of several, the one with the fewest Bookings this week.
+    public Specialist? FindFree(IEnumerable<Specialist> specialists, Guid serviceId, TimeSlot timeSlot) => specialists
+        .Where(specialist => specialist.CanPerform(serviceId)
+            && IsWorking(specialist.Id, timeSlot) && !IsTaken(specialist.Id, timeSlot))
+        .OrderBy(specialist => bookings.Count(booking => booking.OccupiedSpecialistId == specialist.Id))
+        .ThenBy(specialist => specialist.Name, StringComparer.Ordinal)
+        .FirstOrDefault();
 
     public IEnumerable<DateTimeOffset> FreeTimes(Guid specialistId, TimeSpan duration) =>
         from range in _hours[specialistId]

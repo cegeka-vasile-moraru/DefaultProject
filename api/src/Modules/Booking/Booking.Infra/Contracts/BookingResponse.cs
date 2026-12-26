@@ -1,5 +1,6 @@
 namespace Csiusa.Booking.Infra.Contracts;
 
+// Status: Requested, Confirmed or Declined. The Specialist is there once it is Confirmed.
 public sealed record BookingResponse(
     Guid Id,
     Guid OrganizationId,
@@ -9,7 +10,8 @@ public sealed record BookingResponse(
     string ServiceName,
     decimal Price,
     string Currency,
-    Guid SpecialistId,
-    string SpecialistName,
+    string Status,
+    Guid? SpecialistId,
+    string? SpecialistName,
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt);

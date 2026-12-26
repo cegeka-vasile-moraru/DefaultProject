@@ -32,10 +32,11 @@ public sealed class BookingDetailsReader(BookingDbContext db, ILocalTime localTi
                 from booking in bookings.IgnoreQueryFilters()
                 join organization in db.Organizations on booking.OrganizationId equals organization.Id
                 join service in db.Services on booking.ServiceId equals service.Id
-                join specialist in db.Specialists on booking.SpecialistId equals specialist.Id
+                join chosen in db.Specialists on booking.SpecialistId equals chosen.Id into specialists
+                from specialist in specialists.DefaultIfEmpty()
                 orderby booking.StartsAt
                 select new BookingDetails(booking.Id, organization.Id, organization.Profile.Name, booking.CustomerId,
-                    service.Id, service.Name, service.Price, currency, specialist.Id, specialist.Name,
+                    service.Id, service.Name, service.Price, currency, booking.Status, booking.SpecialistId, specialist.Name,
                     booking.StartsAt, booking.EndsAt))
             .ToListAsync(cancellationToken);
 

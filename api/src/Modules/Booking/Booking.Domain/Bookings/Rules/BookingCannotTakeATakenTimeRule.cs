@@ -4,9 +4,9 @@ using ErrorOr;
 
 namespace Csiusa.Booking.Domain.Bookings.Rules;
 
-internal sealed record BookingCannotTakeATakenTimeRule(WeekSchedule Schedule, Guid SpecialistId, TimeSlot TimeSlot) : IBusinessRule
+internal sealed record BookingCannotTakeATakenTimeRule(WeekSchedule Schedule, Guid SpecialistId, Booking Booking) : IBusinessRule
 {
     public Error Error => BookingErrors.TimeTaken;
 
-    public bool IsBroken() => Schedule.IsTaken(SpecialistId, TimeSlot);
+    public bool IsBroken() => Schedule.IsTaken(SpecialistId, Booking.TimeSlot, except: Booking);
 }
