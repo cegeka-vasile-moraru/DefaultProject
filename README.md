@@ -7,15 +7,15 @@ words used here and in the code are defined in [`GLOSSARY.md`](GLOSSARY.md).
 The API is a .NET modular monolith (Identity, Booking, Operations) on PostgreSQL; the UI is an
 Angular app behind a BFF.
 
-**Not deployed yet, on purpose.** The booking API is in place, but anyone signed in can manage any Organization, and
-roles, real emails and the booking pages are still missing. Until those are in place it runs only on a developer's machine and in CI. What the
+**Not deployed yet, on purpose.** The booking API and its pages are in place, but anyone signed in can manage any
+Organization, and roles and real emails are still missing. Until those are in place it runs only on a developer's machine and in CI. What the
 first deployment needs is in the ADRs (0008, 0010 and 0012).
 
 ## Run and check
 
 | Command | What it does |
 |---|---|
-| `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Needs Docker, Node, the [Aspire CLI](https://aspire.dev) and an Infisical login ([Secrets](#secrets)). |
+| `dotnet run --project aspire/AppHost` | Runs the whole stack for development: Postgres, API, BFF and the Angular dev server, with the Aspire Dashboard for logs, traces and metrics. Its links on the API open Scalar, the API's OpenAPI page. Needs Docker, Node, the [Aspire CLI](https://aspire.dev) and an Infisical login ([Secrets](#secrets)). |
 | `scripts/dotnet-ci.sh` | The .NET checks exactly as CI runs them: locked restore, format, build, tests, EF model. Needs Docker. |
 | `scripts/e2e.sh` | The browser end-to-end tests: Playwright's Chromium drives the Angular app on the stack the AppHost starts. Needs what the AppHost needs, except Infisical. |
 | `scripts/web-ci.sh` | The Angular checks exactly as CI runs them: ESLint (angular-eslint and typescript-eslint, template accessibility included), Prettier, the build, Vitest. Needs Node. In `ui/web`, `npm run lint -- --fix` and `npm run format` fix what they can. |
@@ -230,11 +230,13 @@ Program.cs ──► AddBookingModule                Infra, step 1: only calls e
 
 ```
 ui/web/src/app/
-├── core/                         app-wide services and interceptors (runtime config, session, correlation id)
-├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export; admin pages in features/admin/
+├── core/                         app-wide services and interceptors (runtime config, session, API calls and their errors, dates)
+├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export; admin pages in features/admin/,
+│                                 an Organization's own pages in features/manage/
 └── shared/components/
     ├── page-layout.ts            header, <main> and footer; rendered once in app.html
     ├── page-footer.ts
+    ├── signed-in-area.ts         the parent route of every page that needs a signed-in user
     └── navigation/
         ├── nav-items.ts          the one list of links the desktop and mobile navigation share
         ├── nav-bar-brand.ts

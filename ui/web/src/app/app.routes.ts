@@ -8,6 +8,54 @@ export const routes: Routes = [
     loadComponent: () => import('./features/home/home'),
   },
   {
+    path: 'organizations/:organizationId',
+    title: 'Book | Booking',
+    loadComponent: () => import('./features/organization/organization'),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./shared/components/signed-in-area'),
+    children: [
+      {
+        path: 'bookings',
+        title: 'My bookings | Booking',
+        loadComponent: () => import('./features/bookings/bookings'),
+      },
+      {
+        path: 'manage',
+        title: 'Manage | Booking',
+        loadComponent: () => import('./features/manage/organizations/organizations'),
+      },
+      {
+        path: 'manage/:organizationId',
+        loadComponent: () => import('./features/manage/organization/organization'),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'week' },
+          {
+            path: 'week',
+            title: 'Week | Booking',
+            loadComponent: () => import('./features/manage/week/week'),
+          },
+          {
+            path: 'specialists',
+            title: 'Specialists | Booking',
+            loadComponent: () => import('./features/manage/specialists/specialists'),
+          },
+          {
+            path: 'services',
+            title: 'Services | Booking',
+            loadComponent: () => import('./features/manage/services/services'),
+          },
+          {
+            path: 'details',
+            title: 'Details | Booking',
+            loadComponent: () => import('./features/manage/details/details'),
+          },
+        ],
+      },
+    ],
+  },
+  {
     path: 'admin/errors',
     title: 'Health and errors | Booking',
     loadComponent: () => import('./features/admin/errors/errors'),

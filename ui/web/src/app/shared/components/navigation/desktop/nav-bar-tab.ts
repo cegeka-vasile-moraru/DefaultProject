@@ -10,7 +10,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
       matButton
       [routerLink]="path()"
       routerLinkActive="bg-primary/10"
-      [routerLinkActiveOptions]="{ exact: true }"
+      [routerLinkActiveOptions]="{ exact: path() === '/' }"
       ariaCurrentWhenActive="page"
     >
       {{ label() }}

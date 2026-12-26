@@ -35,7 +35,7 @@ import { SessionMenu } from '../session-menu';
             mat-menu-item
             [routerLink]="item.path"
             routerLinkActive="bg-primary/10"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: item.path === '/' }"
             ariaCurrentWhenActive="page"
           >
             {{ item.label }}

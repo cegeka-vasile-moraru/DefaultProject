@@ -4,12 +4,12 @@ using static Microsoft.Playwright.Assertions;
 namespace Csiusa.EndToEnd.Tests;
 
 // What the Angular app does today, through a real browser: it starts by loading its runtime config
-// from the BFF, then routes. No screen calls the API yet; the first one gets its test here.
+// from the BFF, then routes, and the home page lists what the API answers.
 [Collection(WebStackCollection.Name)]
 public sealed class AppShellTests(WebStack stack)
 {
     [Fact]
-    public async Task The_app_starts_with_its_runtime_config_from_the_BFF_and_shows_the_home_page()
+    public async Task The_app_starts_with_its_runtime_config_from_the_BFF_and_shows_the_organizations()
     {
         await using var context = await NewContextAsync();
         var page = await context.NewPageAsync();
@@ -23,7 +23,9 @@ public sealed class AppShellTests(WebStack stack)
         Assert.Equal("/api", body!.Value.GetProperty("apiBasePath").GetString());
 
         await Expect(page).ToHaveTitleAsync("Booking");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Home" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Where do you want to book?" })).ToBeVisibleAsync();
+        // The database of a test run starts empty, and adding one needs a signed-in user.
+        await Expect(page.GetByText("There are no organizations yet.")).ToBeVisibleAsync();
         Assert.Empty(consoleErrors);
     }
 
@@ -42,7 +44,7 @@ public sealed class AppShellTests(WebStack stack)
         await page.GetByRole(AriaRole.Link, new() { Name = "Go to Home" }).ClickAsync();
 
         await Expect(page).ToHaveURLAsync(new Uri(stack.WebUrl, "/").ToString());
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Home" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Where do you want to book?" })).ToBeVisibleAsync();
         Assert.Empty(consoleErrors);
     }
 

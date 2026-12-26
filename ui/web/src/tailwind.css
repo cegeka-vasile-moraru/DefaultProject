@@ -20,6 +20,9 @@
   --color-on-surface: var(--mat-sys-on-surface);
   --color-on-surface-variant: var(--mat-sys-on-surface-variant);
   --color-surface-container: var(--mat-sys-surface-container);
+  --color-surface-container-highest: var(--mat-sys-surface-container-highest);
+  --color-primary-container: var(--mat-sys-primary-container);
+  --color-on-primary-container: var(--mat-sys-on-primary-container);
   --color-outline-variant: var(--mat-sys-outline-variant);
   --color-error: var(--mat-sys-error);
 }
