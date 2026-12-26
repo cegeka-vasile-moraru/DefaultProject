@@ -18,6 +18,9 @@ public sealed class BookingDetailsReader(BookingDbContext db, ILocalTime localTi
     public Task<IReadOnlyList<BookingDetails>> ListForCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
         ReadAsync(db.Bookings.Where(booking => booking.CustomerId == customerId), cancellationToken);
 
+    public Task<IReadOnlyList<BookingDetails>> ListAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
+        ReadAsync(db.Bookings.Where(booking => ids.Contains(booking.Id)), cancellationToken);
+
     public Task<IReadOnlyList<BookingDetails>> ListForOrganizationAsync(Guid organizationId, TimeSlot period,
         CancellationToken cancellationToken) =>
         ReadAsync(db.Bookings.Where(booking => booking.OrganizationId == organizationId

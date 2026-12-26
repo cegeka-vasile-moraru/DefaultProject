@@ -40,15 +40,15 @@ internal static class OrganizationEndpoints
 
         manage.MapPut("/", async (Guid organizationId, UpdateOrganizationRequest request, IMessageBus bus, CancellationToken ct) =>
         {
-            var command = new UpdateOrganization(organizationId, request.ToProfile(), request.IsActive);
+            var command = new UpdateOrganization(organizationId, request.ToProfile(), request.IsActive, request.CancelBookings);
             var result = await bus.InvokeAsync<ErrorOr<Updated>>(command, ct);
-            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblemWithBookings());
         });
 
-        manage.MapDelete("/", async (Guid organizationId, IMessageBus bus, CancellationToken ct) =>
+        manage.MapDelete("/", async (Guid organizationId, bool? cancelBookings, IMessageBus bus, CancellationToken ct) =>
         {
-            var result = await bus.InvokeAsync<ErrorOr<Deleted>>(new DeleteOrganization(organizationId), ct);
-            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+            var result = await bus.InvokeAsync<ErrorOr<Deleted>>(new DeleteOrganization(organizationId, cancelBookings ?? false), ct);
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblemWithBookings());
         });
     }
 }

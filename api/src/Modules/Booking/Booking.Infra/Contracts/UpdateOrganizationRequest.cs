@@ -9,4 +9,5 @@ public sealed record UpdateOrganizationRequest(
     string? Address = null,
     string? Phone = null,
     string? Email = null,
-    string? Website = null);
+    string? Website = null,
+    bool CancelBookings = false);

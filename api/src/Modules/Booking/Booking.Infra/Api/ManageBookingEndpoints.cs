@@ -28,5 +28,11 @@ internal static class ManageBookingEndpoints
             var result = await bus.InvokeAsync<ErrorOr<Updated>>(new DeclineBooking(organizationId, id), ct);
             return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
         });
+
+        manage.MapPost("/cancel", async (Guid organizationId, Guid id, IMessageBus bus, CancellationToken ct) =>
+        {
+            var result = await bus.InvokeAsync<ErrorOr<Updated>>(new CancelBooking(organizationId, id, CustomerId: null), ct);
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+        });
     }
 }

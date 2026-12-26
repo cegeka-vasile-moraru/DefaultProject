@@ -32,6 +32,7 @@ GET {{baseUrl}}/organizations
 GET {{baseUrl}}/organizations/{{organizationId}}
 
 ### Change it: 204. A field left out is emptied; "isActive": false takes it off the list.
+### With Bookings still to come that is a 409 that lists them, until it is repeated with "cancelBookings": true.
 PUT {{baseUrl}}/organizations/{{organizationId}}/manage
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -41,8 +42,8 @@ Content-Type: application/json
   "isActive": true
 }
 
-### Delete it, for good: 204
-DELETE {{baseUrl}}/organizations/{{organizationId}}/manage
+### Delete it, for good: 204. Without cancelBookings a 409 that lists the Bookings still to come, if there are any.
+DELETE {{baseUrl}}/organizations/{{organizationId}}/manage?cancelBookings=true
 Authorization: Bearer {{accessToken}}
 
 ### Add a Service: 201. A default one can be booked without choosing a Specialist.
@@ -104,7 +105,7 @@ GET {{baseUrl}}/organizations/{{organizationId}}/specialists
 GET {{baseUrl}}/organizations/{{organizationId}}/manage/specialists
 Authorization: Bearer {{accessToken}}
 
-### Change a Specialist: 204
+### Change a Specialist: 204. Making them inactive is a 409 as above when they have Bookings, and takes "cancelBookings": true.
 PUT {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -121,6 +122,7 @@ GET {{baseUrl}}/organizations/{{organizationId}}/manage/weeks/2027-W01
 Authorization: Bearer {{accessToken}}
 
 ### Set one Specialist's hours for the whole week, in local time: 204. A day without a range is a day off.
+### Taking away hours that have Bookings in them is a 409 that lists those, until it is repeated with "cancelBookings": true.
 PUT {{baseUrl}}/organizations/{{organizationId}}/manage/weeks/2027-W01/specialists/{{specialistId}}
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -137,8 +139,8 @@ Content-Type: application/json
 POST {{baseUrl}}/organizations/{{organizationId}}/manage/weeks/2027-W01/confirm
 Authorization: Bearer {{accessToken}}
 
-### Delete a Specialist, for good: 204
-DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}
+### Delete a Specialist, for good: 204. Without cancelBookings a 409 that lists their Bookings still to come, if there are any.
+DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}?cancelBookings=true
 Authorization: Bearer {{accessToken}}
 
 ### When a Service can be booked in a week: 200, no sign-in. Leave out the specialistId for the times of all Specialists.
@@ -171,7 +173,7 @@ Content-Type: application/json
   "startsAt": "2027-01-11T10:00:00+02:00"
 }
 
-### Give a request a Specialist, once its week is confirmed: 204. 409 when it is not waiting for one, or they are not free.
+### Give a request a Specialist once its week is confirmed, or move a Booking to another one: 204, or 409 when they are not free
 POST {{baseUrl}}/organizations/{{organizationId}}/manage/bookings/{{bookingId}}/assign
 Authorization: Bearer {{accessToken}}
 Content-Type: application/json
@@ -182,6 +184,14 @@ Content-Type: application/json
 
 ### Decline a request: 204, or 409 when it is not waiting for an answer
 POST {{baseUrl}}/organizations/{{organizationId}}/manage/bookings/{{bookingId}}/decline
+Authorization: Bearer {{accessToken}}
+
+### Cancel a Booking as the Organization, until it starts: 204
+POST {{baseUrl}}/organizations/{{organizationId}}/manage/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{accessToken}}
+
+### Cancel one's own Booking, until it starts: 204
+POST {{baseUrl}}/organizations/{{organizationId}}/bookings/{{bookingId}}/cancel
 Authorization: Bearer {{accessToken}}
 
 ### Read back the Booking made above: 200. An unknown one, or another Customer's: 404.

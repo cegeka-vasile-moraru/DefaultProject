@@ -35,7 +35,7 @@ internal static class WorkWeekEndpoints
             SetSpecialistHoursRequest request, IMessageBus bus, CancellationToken ct) =>
         {
             var result = await bus.InvokeAsync<ErrorOr<Updated>>(request.ToCommand(organizationId, week, specialistId), ct);
-            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblemWithBookings());
         });
 
         manage.MapPost("/confirm", async (Guid organizationId, IsoWeek week, IMessageBus bus, CancellationToken ct) =>

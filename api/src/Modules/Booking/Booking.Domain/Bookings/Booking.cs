@@ -11,6 +11,8 @@ namespace Csiusa.Booking.Domain.Bookings;
 // could take the same time before this Booking is saved.
 public sealed class Booking : AggregateRoot
 {
+    public const int MaxDaysAhead = 8 * 7;
+
     private Booking() { }
 
     public Guid OrganizationId { get; private set; }
@@ -89,11 +91,11 @@ public sealed class Booking : AggregateRoot
         return booking;
     }
 
-    // The Organization answers a request itself.
+    // The Organization gives a request a Specialist, or a Confirmed Booking another one.
     public ErrorOr<Success> Assign(Specialist specialist, WeekSchedule schedule, DateTimeOffset now)
     {
         var state = BusinessRule.Check(
-            new BookingMustBeRequestedRule(Status),
+            new BookingMustBeOpenRule(Status),
             new BookingCannotHaveStartedRule(StartsAt, now));
         if (state.IsError)
         {
@@ -123,6 +125,25 @@ public sealed class Booking : AggregateRoot
         return Result.Success;
     }
 
+    // By the Customer or the Organization, until it starts.
+    public ErrorOr<Success> Cancel(DateTimeOffset now)
+    {
+        var rules = BusinessRule.Check(
+            new BookingMustBeOpenRule(Status),
+            new BookingCannotHaveStartedRule(StartsAt, now));
+        if (rules.IsError)
+        {
+            return rules.Errors;
+        }
+
+        Status = BookingStatus.Cancelled;
+        HeldSpecialistId = null;
+        return Result.Success;
+    }
+
+    // Whether it can still be cancelled.
+    public bool IsAhead(DateTimeOffset now) => Status is BookingStatus.Requested or BookingStatus.Confirmed && StartsAt > now;
+
     internal void ConfirmWith(Guid specialistId)
     {
         Status = BookingStatus.Confirmed;
@@ -130,7 +151,7 @@ public sealed class Booking : AggregateRoot
         HeldSpecialistId = null;
     }
 
-    internal void HoldNobody() => HeldSpecialistId = null;
+    internal void Hold(Guid? specialistId) => HeldSpecialistId = specialistId;
 
     private static Booking Create(Guid id, Guid customerId, Service service, DateTimeOffset startsAt, DateTimeOffset now)
     {

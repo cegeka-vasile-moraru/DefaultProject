@@ -26,7 +26,7 @@ public static class BookingRequests
             }
             else
             {
-                request.HoldNobody();
+                request.Hold(null);
             }
         }
 
@@ -39,5 +39,18 @@ public static class BookingRequests
         }
 
         return [.. requests.Where(request => request.Status == BookingStatus.Confirmed)];
+    }
+
+    // A Specialist leaves: the requests they hold move to another free one, or hold nobody.
+    public static void MoveAwayFrom(Guid leavingId, IEnumerable<Booking> bookings, IEnumerable<Specialist> specialists,
+        WeekSchedule schedule)
+    {
+        var others = specialists.Where(specialist => specialist.Id != leavingId).ToList();
+        foreach (var request in bookings
+            .Where(booking => booking.Status == BookingStatus.Requested && booking.HeldSpecialistId == leavingId)
+            .OrderBy(booking => booking.CreatedAt))
+        {
+            request.Hold(schedule.FindFree(others, request.ServiceId, request.TimeSlot)?.Id);
+        }
     }
 }

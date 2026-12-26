@@ -49,7 +49,20 @@ public static class BookingErrors
         code: "Booking.NotRequested",
         description: "This Booking is not waiting for an answer.");
 
+    public static readonly Error AlreadyClosed = Error.Conflict(
+        code: "Booking.AlreadyClosed",
+        description: "This Booking was already declined or cancelled.");
+
     public static readonly Error AlreadyStarted = Error.Conflict(
         code: "Booking.AlreadyStarted",
         description: "This Booking has already started.");
+
+    // The key of WouldBeCancelled's metadata.
+    public const string BookingsKey = "bookings";
+
+    // Not a field like the others: it carries the Bookings, for who asked to see before deciding.
+    public static Error WouldBeCancelled<T>(IReadOnlyList<T> bookings) => Error.Conflict(
+        code: "Booking.WouldBeCancelled",
+        description: "This change would cancel Bookings. Move them to another Specialist, or repeat it with cancelBookings.",
+        metadata: new Dictionary<string, object> { [BookingsKey] = bookings });
 }

@@ -1,6 +1,6 @@
 namespace Csiusa.Booking.Infra.Contracts;
 
-// Status: Requested, Confirmed or Declined. The Specialist is there once it is Confirmed.
+// Status: Requested, Confirmed, Declined or Cancelled. A request has no Specialist yet.
 public sealed record BookingResponse(
     Guid Id,
     Guid OrganizationId,

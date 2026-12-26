@@ -20,6 +20,26 @@ public sealed class WeekLoader(IWorkWeekRepository workWeeks, IBookingRepository
     public Task<LoadedWeek?> LockAsync(Guid organizationId, DateTimeOffset startsAt, CancellationToken cancellationToken) =>
         LockAsync(organizationId, IsoWeek.Of(localTime.Zone.DateOf(startsAt)), cancellationToken);
 
+    // Every week that can have a Booking still to come, before a change to all of them. In calendar order, so that two
+    // such changes never wait for each other. Null when there is no such Organization.
+    public async Task<IReadOnlyList<LoadedWeek>?> LockUpcomingAsync(Guid organizationId, DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var weeks = new List<LoadedWeek>();
+        var last = localTime.Zone.DateOf(now.AddDays(Domain.Bookings.Booking.MaxDaysAhead));
+        for (var week = IsoWeek.Of(localTime.Zone.DateOf(now)); week.Monday <= last; week = IsoWeek.Of(week.Monday.AddDays(7)))
+        {
+            if (await LockAsync(organizationId, week, cancellationToken) is not { } locked)
+            {
+                return null;
+            }
+
+            weeks.Add(locked);
+        }
+
+        return weeks;
+    }
+
     // The Booking is one of the week's Bookings, read after the lock.
     public async Task<(LoadedWeek Week, Domain.Bookings.Booking Booking)?> LockWithBookingAsync(Guid organizationId, Guid bookingId,
         CancellationToken cancellationToken)

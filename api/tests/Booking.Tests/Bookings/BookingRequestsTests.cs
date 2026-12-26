@@ -99,7 +99,7 @@ public sealed class BookingRequestsTests
     }
 
     [Fact]
-    public void A_request_is_answered_once_and_before_it_starts()
+    public void A_request_can_be_assigned_until_it_starts_and_then_no_longer_declined()
     {
         var schedule = Schedule(HoursOf(Ana, 9, 13));
         var assigned = Add(Request(At(9), schedule, 0, Ana).Value);
@@ -107,7 +107,6 @@ public sealed class BookingRequestsTests
 
         // Held by Ana herself, which does not stand in the way of giving it to her.
         Assert.False(assigned.Assign(Ana, schedule, Now).IsError);
-        Assert.Equal([BookingErrors.NotRequested.Code], assigned.Assign(Ana, schedule, Now).Codes());
         Assert.Equal([BookingErrors.NotRequested.Code], assigned.Decline().Codes());
         Assert.Equal([BookingErrors.AlreadyStarted.Code], late.Assign(Ana, schedule, At(10)).Codes());
     }

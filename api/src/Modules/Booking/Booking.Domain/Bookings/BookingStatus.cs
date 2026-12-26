@@ -6,4 +6,5 @@ public enum BookingStatus
     Requested,
     Confirmed,
     Declined,
+    Cancelled,
 }

@@ -38,13 +38,15 @@ internal static class SpecialistEndpoints
             IMessageBus bus, CancellationToken ct) =>
         {
             var result = await bus.InvokeAsync<ErrorOr<Updated>>(request.ToCommand(organizationId, specialistId), ct);
-            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblemWithBookings());
         });
 
-        manage.MapDelete("/{specialistId:guid}", async (Guid organizationId, Guid specialistId, IMessageBus bus, CancellationToken ct) =>
+        manage.MapDelete("/{specialistId:guid}", async (Guid organizationId, Guid specialistId, bool? cancelBookings,
+            IMessageBus bus, CancellationToken ct) =>
         {
-            var result = await bus.InvokeAsync<ErrorOr<Deleted>>(new DeleteSpecialist(organizationId, specialistId), ct);
-            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+            var command = new DeleteSpecialist(organizationId, specialistId, cancelBookings ?? false);
+            var result = await bus.InvokeAsync<ErrorOr<Deleted>>(command, ct);
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblemWithBookings());
         });
     }
 

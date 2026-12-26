@@ -11,7 +11,8 @@ public sealed record UpdateSpecialist(
     [property: Audit] Guid SpecialistId,
     string Name,
     IReadOnlyList<Guid> ServiceIds,
-    bool IsActive);
+    bool IsActive,
+    bool CancelBookings);
 
 public sealed class UpdateSpecialistValidator : AbstractValidator<UpdateSpecialist>
 {
@@ -25,7 +26,7 @@ public sealed class UpdateSpecialistValidator : AbstractValidator<UpdateSpeciali
 public static class UpdateSpecialistHandler
 {
     public static async Task<ErrorOr<Updated>> Handle(UpdateSpecialist command, IServiceRepository services,
-        ISpecialistRepository specialists, CancellationToken cancellationToken)
+        ISpecialistRepository specialists, SpecialistDeparture departure, CancellationToken cancellationToken)
     {
         if (await specialists.FindAsync(command.OrganizationId, command.SpecialistId, cancellationToken) is not { } specialist)
         {
@@ -37,6 +38,15 @@ public static class UpdateSpecialistHandler
         if (command.ServiceIds.Except(specialist.ServiceIds).Except(offered.Select(service => service.Id)).Any())
         {
             return SpecialistErrors.UnknownService;
+        }
+
+        if (!command.IsActive)
+        {
+            var settled = await departure.SettleAsync(command.OrganizationId, command.SpecialistId, command.CancelBookings, cancellationToken);
+            if (settled.IsError)
+            {
+                return settled.Errors;
+            }
         }
 
         specialist.Update(command.Name, command.ServiceIds, command.IsActive);

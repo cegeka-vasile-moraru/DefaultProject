@@ -38,6 +38,18 @@ internal static class BookingEndpoints
                 ? Results.Ok(booking.ToResponse())
                 : Results.NotFound());
 
+        group.MapPost("/{id:guid}/cancel", async (Guid organizationId, Guid id, ClaimsPrincipal user, ICustomerDirectory customers,
+            IMessageBus bus, CancellationToken ct) =>
+        {
+            if (await customers.FindIdAsync(user, ct) is not { } customerId)
+            {
+                return Results.NotFound();
+            }
+
+            var result = await bus.InvokeAsync<ErrorOr<Updated>>(new CancelBooking(organizationId, id, customerId), ct);
+            return result.Match(_ => Results.NoContent(), errors => errors.ToProblem());
+        });
+
         // The caller's own, at every Organization.
         app.MapGroup("/bookings").WithTags("Booking")
             .MapGet("/", async (ClaimsPrincipal user, ICustomerDirectory customers, IBookingDetailsReader bookings, CancellationToken ct) =>

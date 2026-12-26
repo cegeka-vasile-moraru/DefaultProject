@@ -10,7 +10,7 @@ using Wolverine.Attributes;
 
 namespace Csiusa.Booking.Application.Bookings;
 
-// The Organization gives a request a Specialist, which confirms it.
+// The Organization gives a request a Specialist, which confirms it, or moves a Confirmed Booking to another one.
 public sealed record AssignSpecialist(Guid OrganizationId, [property: Audit] Guid BookingId, Guid SpecialistId);
 
 public sealed class AssignSpecialistValidator : AbstractValidator<AssignSpecialist>
@@ -39,10 +39,16 @@ public static class AssignSpecialistHandler
             return (WorkWeekErrors.NotConfirmed, null);
         }
 
+        var wasRequested = booking.Status == BookingStatus.Requested;
         var assigned = booking.Assign(specialist, week.Schedule, new DateTimeOffset(clock.UtcNow));
         if (assigned.IsError)
         {
             return (assigned.Errors, null);
+        }
+
+        if (!wasRequested)
+        {
+            return (Result.Updated, null);
         }
 
         BookingTelemetry.RecordConfirmed();

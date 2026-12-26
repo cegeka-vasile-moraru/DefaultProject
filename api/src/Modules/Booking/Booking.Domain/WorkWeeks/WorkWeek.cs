@@ -41,15 +41,16 @@ public sealed class WorkWeek : AggregateRoot
         return [.. Hours, .. proposed];
     }
 
+    public ErrorOr<Success> CheckHours(IReadOnlyList<AvailableHours> hours, DateOnly today) => BusinessRule.Check(
+        new WorkWeekCannotBeOverRule(Week, today),
+        new WorkWeekHoursMustBeInTheWeekRule(Week, hours),
+        new WorkWeekHoursMustEndAfterTheyStartRule(hours),
+        new WorkWeekHoursCannotOverlapRule(hours));
+
     // Replaces one Specialist's hours for the whole week.
     public ErrorOr<Success> SetHours(Guid specialistId, IReadOnlyList<AvailableHours> hours, DateOnly today)
     {
-        var rules = BusinessRule.Check(
-            new WorkWeekCannotBeOverRule(Week, today),
-            new WorkWeekHoursMustBeInTheWeekRule(Week, hours),
-            new WorkWeekHoursMustEndAfterTheyStartRule(hours),
-            new WorkWeekHoursCannotOverlapRule(hours));
-
+        var rules = CheckHours(hours, today);
         if (rules.IsError)
         {
             return rules.Errors;

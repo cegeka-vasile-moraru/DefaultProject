@@ -7,7 +7,8 @@ namespace Csiusa.Http;
 public static class ErrorOrResults
 {
     // Validation errors become one 400 listing every failed rule, keyed by error code.
-    // Any other error wins over validation errors and becomes a ProblemDetails with its own status.
+    // Any other error wins over validation errors and becomes a ProblemDetails with its own status, its code and its
+    // metadata.
     public static IResult ToProblem(this IReadOnlyList<Error> errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
@@ -24,10 +25,16 @@ public static class ErrorOrResults
         }
 
         var error = errors.First(e => e.Type != ErrorType.Validation);
+        var extensions = new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = error.Code };
+        foreach (var (key, value) in error.Metadata ?? [])
+        {
+            extensions[key] = value;
+        }
+
         return Results.Problem(
             detail: error.Description,
             statusCode: StatusCodeFor(error.Type),
-            extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = error.Code });
+            extensions: extensions);
     }
 
     private static int StatusCodeFor(ErrorType type) => type switch
