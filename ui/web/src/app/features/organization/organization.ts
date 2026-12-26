@@ -1,23 +1,23 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { MatButton } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { Api } from '../../core/api';
+import { bookedService } from '../../core/booked-service';
 import {
   FreeTimes,
   Organization as OrganizationModel,
   Service,
   Specialist,
 } from '../../core/booking-models';
-import { addWeeks, dateOf, longDay, timeOf, today, weekFrom, weekOf } from '../../core/dates';
+import { addWeeks, today, weekFrom, weekOf } from '../../core/dates';
 import { HomeOrganization } from '../../core/home-organization';
 import { money } from '../../core/money';
-import { SessionService } from '../../core/session';
+import { BookingBar } from '../../shared/components/booking-bar';
+import { ChoiceButton } from '../../shared/components/choice-button';
 import { LoadState } from '../../shared/components/load-state';
 import { Notices } from '../../shared/components/notices';
 import { OrganizationLogo } from '../../shared/components/organization-logo';
 import { WeekPicker } from '../../shared/components/week-picker';
-import { ChoiceButton } from './choice-button';
 import { TimePicker } from './time-picker';
 
 // The API takes a Booking at most this far ahead.
@@ -34,7 +34,7 @@ interface Choice {
 // and can be shared.
 @Component({
   selector: 'app-organization',
-  imports: [ChoiceButton, LoadState, MatButton, OrganizationLogo, TimePicker, WeekPicker],
+  imports: [BookingBar, ChoiceButton, LoadState, OrganizationLogo, TimePicker, WeekPicker],
   template: `
     <div class="mx-auto flex max-w-4xl flex-col gap-8">
       @if (organization.hasValue()) {
@@ -144,25 +144,15 @@ interface Choice {
           @if (isTaken()) {
             <p role="alert">The time you chose is not free any more. Choose another one.</p>
           }
-          @if (summary(); as summary) {
-            <section
-              class="sticky bottom-0 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-primary-container p-4 text-on-primary-container"
-            >
-              <div>
-                <h2 class="text-lg font-medium">{{ summary.what }}</h2>
-                <p>{{ summary.when }}</p>
-                <p>{{ summary.price }}</p>
-              </div>
-              @if (session.signedIn()) {
-                <button matButton="filled" [disabled]="sending()" (click)="book()">
-                  {{ isRequest() ? 'Send request' : 'Book' }}
-                </button>
-              } @else {
-                <a matButton="filled" [href]="session.signInUrl()">
-                  Sign in to {{ isRequest() ? 'send the request' : 'book' }}
-                </a>
-              }
-            </section>
+          @if (isFree()) {
+            <app-booking-bar
+              [service]="service()!"
+              [specialistName]="choosesSpecialist() ? specialist()?.name : undefined"
+              [startsAt]="startsAt()!"
+              [isRequest]="isRequest()"
+              [sending]="sending()"
+              (book)="book()"
+            />
           }
         }
       } @else {
@@ -175,7 +165,6 @@ export default class Organization {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly notices = inject(Notices);
-  protected readonly session = inject(SessionService);
 
   // From the address.
   readonly organizationId = input.required<string>();
@@ -204,14 +193,13 @@ export default class Organization {
     this.organization.hasValue() ? this.organization.value() : undefined,
   );
 
-  // Until one is chosen, a Default Service, so the page opens on a week with its times: it can be booked in every week.
-  protected readonly service = computed(() => {
-    const services = this.services.hasValue() ? this.services.value() : [];
-    const chosen = this.shows()?.showsServices === false ? undefined : this.serviceId();
-    return chosen
-      ? services.find((service) => service.id === chosen)
-      : (services.find((service) => service.isDefault) ?? services.at(0));
-  });
+  protected readonly service = computed(() =>
+    bookedService(
+      this.shows(),
+      this.services.hasValue() ? this.services.value() : [],
+      this.serviceId(),
+    ),
+  );
   protected readonly performers = computed(() =>
     this.specialists.hasValue()
       ? this.specialists
@@ -219,7 +207,7 @@ export default class Organization {
           .filter((specialist) => specialist.serviceIds.includes(this.service()?.id ?? ''))
       : [],
   );
-  private readonly specialist = computed(() =>
+  protected readonly specialist = computed(() =>
     this.performers().find((specialist) => specialist.id === this.specialistId()),
   );
 
@@ -250,24 +238,11 @@ export default class Organization {
     return this.specialist() ? this.specialistTimes : null;
   });
 
-  private readonly isFree = computed(() => {
+  protected readonly isFree = computed(() => {
     const times = this.times();
     return times?.hasValue() ? times.value().times.includes(this.startsAt() ?? '') : null;
   });
   protected readonly isTaken = computed(() => !!this.startsAt() && this.isFree() === false);
-  protected readonly summary = computed(() => {
-    const [service, startsAt] = [this.service(), this.startsAt()];
-    if (!service || !startsAt || !this.isFree()) {
-      return null;
-    }
-    const specialist = this.choosesSpecialist() ? this.specialist() : undefined;
-    return {
-      what: specialist ? `${service.name} with ${specialist.name}` : service.name,
-      when: `${longDay(dateOf(startsAt))}, ${timeOf(startsAt)}`,
-      price: `${service.durationMinutes} min, ${money(service)}`,
-    };
-  });
-
   protected readonly sending = signal(false);
 
   constructor() {

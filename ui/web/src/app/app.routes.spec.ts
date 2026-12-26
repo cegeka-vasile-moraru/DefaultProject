@@ -28,4 +28,10 @@ describe('The home page', () => {
 
     expect(await openHome()).toBe('/organizations/o1');
   });
+
+  it('comes first for someone who opens a calendar without an organization', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/home1');
+    expect(router.url).toBe('/');
+  });
 });

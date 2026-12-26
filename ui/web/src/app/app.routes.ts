@@ -1,6 +1,9 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { CanActivateFn, Router, Routes } from '@angular/router';
 import { HomeOrganization } from './core/home-organization';
+
+const hasHomeOrganization: CanActivateFn = () =>
+  inject(HomeOrganization).id() !== null || inject(Router).createUrlTree(['/']);
 
 export const routes: Routes = [
   {
@@ -14,6 +17,13 @@ export const routes: Routes = [
       },
     ],
     loadComponent: () => import('./features/home/home'),
+  },
+  // The same calendar page drawn by two libraries, to choose one from.
+  {
+    path: 'home1',
+    title: 'Book | Booking',
+    canActivate: [hasHomeOrganization],
+    loadComponent: () => import('./features/home1/home1'),
   },
   {
     path: 'organizations/:organizationId',

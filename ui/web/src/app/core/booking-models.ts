@@ -38,6 +38,18 @@ export interface FreeTimes {
   readonly times: readonly string[];
 }
 
+export interface FreeTime {
+  readonly startsAt: string;
+  // One of them must be chosen. Without any, the booking is made without a Specialist.
+  readonly specialistIds: readonly string[];
+}
+
+export interface FreeDay {
+  readonly date: string;
+  readonly isConfirmed: boolean;
+  readonly times: readonly FreeTime[];
+}
+
 export type BookingStatus = 'Requested' | 'Confirmed' | 'Declined' | 'Cancelled';
 
 export interface Booking {

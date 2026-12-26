@@ -232,7 +232,7 @@ Program.cs ──► AddBookingModule                Infra, step 1: only calls e
 ui/web/src/app/
 ├── core/                         app-wide services and interceptors (runtime config, session, API calls and their errors, dates)
 ├── features/<name>/<name>.ts     routed pages, lazy-loaded through their default export; admin pages in features/admin/,
-│                                 an Organization's own pages in features/manage/
+│                                 an Organization's own pages in features/manage/; features/calendar/ is what the calendar pages share
 └── shared/components/
     ├── page-layout.ts            header, <main> and footer; rendered once in app.html
     ├── page-footer.ts

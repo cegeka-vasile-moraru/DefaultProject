@@ -1,0 +1,22 @@
+@import '@fullcalendar/angular/skeleton.css';
+@import '@fullcalendar/angular/themes/monarch/theme.css';
+
+/* The theme's palette in Material's colours, which follow light and dark mode by themselves. */
+app-home1 {
+  --fc-monarch-primary: var(--mat-sys-primary);
+  --fc-monarch-primary-foreground: var(--mat-sys-on-primary);
+  --fc-monarch-event: var(--mat-sys-primary);
+  --fc-monarch-event-contrast: var(--mat-sys-on-primary);
+  --fc-monarch-tertiary: var(--mat-sys-tertiary);
+  --fc-monarch-tertiary-foreground: var(--mat-sys-on-tertiary);
+  --fc-monarch-outline: var(--mat-sys-primary);
+  --fc-monarch-background: var(--mat-sys-surface);
+  --fc-monarch-foreground: var(--mat-sys-on-surface);
+  --fc-monarch-muted: var(--mat-sys-surface-container);
+  --fc-monarch-muted-foreground: var(--mat-sys-on-surface-variant);
+  --fc-monarch-faint: var(--mat-sys-surface-container-low);
+  --fc-monarch-faint-foreground: var(--mat-sys-outline);
+  --fc-monarch-border: var(--mat-sys-outline-variant);
+  --fc-monarch-strong-border: var(--mat-sys-outline);
+  --fc-monarch-now: var(--mat-sys-error);
+}

@@ -1,0 +1,99 @@
+import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
+import { CalendarOptions, FullCalendarModule } from '@fullcalendar/angular';
+import dayGridPlugin from '@fullcalendar/angular/daygrid';
+import interactionPlugin from '@fullcalendar/angular/interaction';
+import themePlugin from '@fullcalendar/angular/themes/monarch';
+import timeGridPlugin from '@fullcalendar/angular/timegrid';
+import { addDays, daysOf, weekOf } from '../../core/dates';
+import { colorsOf } from '../calendar/calendar-colors';
+import { CalendarPage } from '../calendar/calendar-page';
+import { SLOT_MINUTES, hoursOf, localTime, slotEnd, summaryOf } from '../calendar/free-day';
+import { MonthAhead } from '../calendar/month-ahead';
+
+const COMMON: CalendarOptions = {
+  plugins: [themePlugin, dayGridPlugin, timeGridPlugin, interactionPlugin],
+  headerToolbar: false,
+  height: 'auto',
+  firstDay: 1,
+  locale: 'en-GB',
+  timeZone: 'UTC',
+};
+
+@Component({
+  selector: 'app-home1',
+  imports: [CalendarPage, FullCalendarModule],
+  providers: [MonthAhead],
+  // The calendar's own elements are not this component's, so its styles have to be global.
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './home1.css',
+  template: `
+    <app-calendar-page>
+      @if (dayOptions(); as options) {
+        <full-calendar [options]="options" />
+      } @else if (monthOptions(); as options) {
+        <full-calendar [options]="options" />
+      }
+    </app-calendar-page>
+  `,
+})
+export default class Home1 {
+  protected readonly month = inject(MonthAhead);
+
+  // Whole weeks from this one, rather than a calendar month: a month ahead is nearly always in two of those.
+  protected readonly monthOptions = computed<CalendarOptions | null>(() => {
+    const days = this.month.shownDays();
+    if (this.month.day() || !days.length) {
+      return null;
+    }
+    const [first, last] = [days[0].date, days[days.length - 1].date];
+    const start = daysOf(weekOf(first))[0];
+    const end = addDays(daysOf(weekOf(last))[6], 1);
+    return {
+      ...COMMON,
+      initialView: 'monthAhead',
+      monthStartFormat: { day: 'numeric', month: 'short' },
+      initialDate: first,
+      now: first,
+      views: { monthAhead: { type: 'dayGrid', visibleRange: { start, end } } },
+      validRange: { start: first, end: addDays(last, 1) },
+      events: days
+        .filter((day) => day.times.length)
+        .map((day) => ({
+          start: day.date,
+          allDay: true,
+          title: summaryOf(day),
+          ...colorsOf(day),
+        })),
+      dateClick: ({ dateStr }) => this.month.open(dateStr),
+      eventClick: ({ event }) => this.month.open(event.startStr),
+    };
+  });
+
+  protected readonly dayOptions = computed<CalendarOptions | null>(() => {
+    const day = this.month.day();
+    if (!day?.times.length) {
+      return null;
+    }
+    const { from, to } = hoursOf(day);
+    return {
+      ...COMMON,
+      initialView: 'timeGridDay',
+      initialDate: day.date,
+      allDaySlot: false,
+      dayHeaders: false,
+      slotDuration: { minutes: SLOT_MINUTES },
+      slotHeaderInterval: { hours: 1 },
+      slotMinTime: { hours: from },
+      slotMaxTime: { hours: to },
+      displayEventEnd: false,
+      events: day.times.map(({ startsAt, specialistIds }) => ({
+        id: startsAt,
+        title: this.month.namesOf(specialistIds),
+        start: localTime(startsAt),
+        end: slotEnd(startsAt),
+        ...colorsOf(day, startsAt === this.month.time()?.startsAt),
+      })),
+      eventClick: ({ event }) => this.month.chooseTime(event.id),
+    };
+  });
+}
