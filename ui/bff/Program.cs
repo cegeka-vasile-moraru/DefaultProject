@@ -24,7 +24,6 @@ app.UseAuthorization();
 
 app.MapDefaultEndpoints();
 
-// Runtime config for the Angular app. Never a secret: the browser sees all of it.
 app.MapGet("/api/config", (IConfiguration config, IHostEnvironment env) => Results.Ok(new
 {
     environment = env.EnvironmentName,

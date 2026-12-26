@@ -41,7 +41,6 @@ internal static class SignIn
             })
             .WithSessionStore<DistributedTicketStore>();
 
-        // In memory: a restart signs everyone out, and two instances would not share sessions.
         builder.Services.AddDistributedMemoryCache();
 
         builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, options =>

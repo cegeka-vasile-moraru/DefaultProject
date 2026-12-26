@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.DataProtection;
@@ -5,9 +6,7 @@ using Microsoft.Extensions.Caching.Distributed;
 
 namespace Csiusa.Bff.Auth;
 
-// Keeps the session, tokens included, on the server: the cookie only holds its key. By default all of it would be in
-// the cookie. Encrypted, because a shared cache would otherwise hold tokens anyone with access to it can use.
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
+[SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
     Justification = "Created by the container.")]
 internal sealed class DistributedTicketStore(IDistributedCache cache, IDataProtectionProvider protection) : ITicketStore
 {

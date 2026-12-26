@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Csiusa.Bff.Auth;
 
-// Under /api because the Angular dev server forwards nothing else.
 internal static class AuthEndpoints
 {
     public const string Login = "/api/auth/login";
