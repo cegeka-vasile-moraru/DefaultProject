@@ -138,7 +138,45 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                     b.ToTable("services", "booking");
                 });
 
+            modelBuilder.Entity("Csiusa.Booking.Domain.Specialists.Specialist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<Guid[]>("ServiceIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("specialists", "booking");
+                });
+
             modelBuilder.Entity("Csiusa.Booking.Domain.Services.Service", b =>
+                {
+                    b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Csiusa.Booking.Domain.Specialists.Specialist", b =>
                 {
                     b.HasOne("Csiusa.Booking.Domain.Organizations.Organization", null)
                         .WithMany()

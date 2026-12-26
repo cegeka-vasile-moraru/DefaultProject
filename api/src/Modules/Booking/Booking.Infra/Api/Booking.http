@@ -83,6 +83,42 @@ Content-Type: application/json
 DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/services/{{serviceId}}
 Authorization: Bearer {{accessToken}}
 
+### Add a Specialist with the Services they perform: 201
+POST {{baseUrl}}/organizations/{{organizationId}}/manage/specialists
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Ana",
+  "serviceIds": ["{{serviceId}}"]
+}
+
+> {%
+    client.global.set("specialistId", response.body.specialistId);
+%}
+
+### The active Specialists: 200, no sign-in
+GET {{baseUrl}}/organizations/{{organizationId}}/specialists
+
+### All Specialists, the inactive ones too: 200
+GET {{baseUrl}}/organizations/{{organizationId}}/manage/specialists
+Authorization: Bearer {{accessToken}}
+
+### Change a Specialist: 204
+PUT {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Ana-Maria",
+  "serviceIds": ["{{serviceId}}"],
+  "isActive": true
+}
+
+### Delete a Specialist, for good: 204
+DELETE {{baseUrl}}/organizations/{{organizationId}}/manage/specialists/{{specialistId}}
+Authorization: Bearer {{accessToken}}
+
 ### Confirm a Booking: 201. A new id each run, so the request can be repeated.
 POST {{baseUrl}}/bookings
 Authorization: Bearer {{accessToken}}

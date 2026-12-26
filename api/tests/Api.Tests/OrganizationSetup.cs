@@ -15,6 +15,9 @@ internal static class OrganizationSetup
         client.CreateAsync($"/organizations/{organizationId}/manage/services",
             new AddServiceRequest(name, price, durationMinutes, isDefault));
 
+    public static Task<Guid> AddSpecialistAsync(this HttpClient client, Guid organizationId, string name, params Guid[] serviceIds) =>
+        client.CreateAsync($"/organizations/{organizationId}/manage/specialists", new AddSpecialistRequest(name, serviceIds));
+
     // The id of what was created is the end of its address.
     private static async Task<Guid> CreateAsync<TRequest>(this HttpClient client, string path, TRequest request)
     {

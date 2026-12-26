@@ -1,6 +1,7 @@
 using Csiusa.Booking.Domain.Bookings;
 using Csiusa.Booking.Domain.Organizations;
 using Csiusa.Booking.Domain.Services;
+using Csiusa.Booking.Domain.Specialists;
 using Csiusa.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,7 @@ internal static class BookingDatabase
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<ISpecialistRepository, SpecialistRepository>();
         return services;
     }
 }

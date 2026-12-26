@@ -18,6 +18,7 @@ public static class BookingModule
     {
         app.MapOrganizationEndpoints();
         app.MapServiceEndpoints();
+        app.MapSpecialistEndpoints();
         app.MapBookingEndpoints();
         return app;
     }
