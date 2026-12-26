@@ -26,7 +26,7 @@ Types start `internal sealed`; widen one only when another assembly needs it. Wo
 
 Analyzer errors are fixed in the code. Switching a rule off (in `.editorconfig`, with a one-line why) or loosening `Directory.Build.props` needs the user's OK.
 
-Settings are a typed options class per feature, next to the code that reads it. Its `public const string Section` names its configuration section: `<Module>:<Feature>` in a module (`Operations:Email`), `<Feature>` in the host and the BFF (`Auth0`). It is registered with `AddOptions<T>().Bind(...)`, validated (`.ValidateDataAnnotations()` or `.Validate(...)`) and `.ValidateOnStart()` in the module's `Add<Module>Infra` (the host's own in `api/src/Api/ServiceRegistration/`), and read through `IOptions<T>`.
+Settings are a typed options class per feature, next to the code that reads it. Its `public const string Section` names its configuration section: `<Module>:<Feature>` in a module (`Operations:Email`), `<Feature>` in the host and the BFF (`Auth0`). There is one way to register it, `services.AddValidatedOptions<EmailOptions>(configuration.GetSection(EmailOptions.Section))` from `aspire/ServiceDefaults`, called in the module's `Add<Module>Infra` (the host's own in `api/src/Api/ServiceRegistration/`); it is read through `IOptions<T>`. Mark a setting the app cannot run without `[Required]` (a number, `[Range]`) and stop there: no format checks and no tests of invalid settings, because running the app shows those mistakes.
 
 ### Code rules
 

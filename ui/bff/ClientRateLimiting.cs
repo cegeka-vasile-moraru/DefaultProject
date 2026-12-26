@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Csiusa.ServiceDefaults;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
@@ -10,10 +11,7 @@ internal static class ClientRateLimiting
 {
     public static IServiceCollection AddClientRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<ClientRateLimits>()
-            .Bind(configuration.GetSection(ClientRateLimits.Section))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+        services.AddValidatedOptions<ClientRateLimits>(configuration.GetSection(ClientRateLimits.Section));
 
         return services.AddRateLimiter(options =>
         {

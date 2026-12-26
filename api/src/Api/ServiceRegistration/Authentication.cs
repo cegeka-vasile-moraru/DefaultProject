@@ -1,3 +1,4 @@
+using Csiusa.ServiceDefaults;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -10,10 +11,7 @@ internal static class Authentication
 {
     public static void AddTokenAuthentication(this WebApplicationBuilder builder)
     {
-        builder.Services.AddOptions<Auth0Options>()
-            .Bind(builder.Configuration.GetSection(Auth0Options.Section))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+        builder.Services.AddValidatedOptions<Auth0Options>(builder.Configuration.GetSection(Auth0Options.Section));
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)

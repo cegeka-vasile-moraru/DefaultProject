@@ -6,7 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 builder.Services.AddClientRateLimiting(builder.Configuration);
-builder.Services.AddErrorSimulation();
+builder.Services.AddErrorSimulationPolicy();
 builder.AddSignIn();
 
 builder.Services.AddReverseProxy()
@@ -16,7 +16,6 @@ builder.Services.AddReverseProxy()
 
 var app = builder.Build();
 
-// Forwarded headers first: the limiter needs the real client, and sign-in the real host.
 app.UseForwardedHeaders();
 app.UseRateLimiter();
 app.UseCsrfHeader();

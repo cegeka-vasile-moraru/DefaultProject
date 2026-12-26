@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Web;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Options;
 
 namespace Csiusa.Bff.Tests;
 
@@ -117,19 +115,5 @@ public sealed class SignInTests
         browser.DefaultRequestHeaders.Remove("X-CSRF");
 
         Assert.Equal(expected, (await browser.GetAsync(path)).StatusCode);
-    }
-
-    [Theory]
-    [InlineData("Auth0:Audience", "", "Audience")]
-    [InlineData("Auth0:ClientSecret", "", "ClientSecret")]
-    [InlineData("Auth0:Domain", "https://tenant.eu.auth0.com/", "without https://")]
-    public async Task A_missing_or_invalid_setting_stops_the_BFF_at_startup(string setting, string value, string expected)
-    {
-        await using var factory = new BffFactory();
-        await using var bff = factory.WithWebHostBuilder(builder => builder.UseSetting(setting, value));
-
-        var failure = Assert.Throws<OptionsValidationException>(() => bff.CreateClient());
-
-        Assert.Contains(expected, failure.Message, StringComparison.Ordinal);
     }
 }

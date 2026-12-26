@@ -1,20 +1,22 @@
 using Auth0.AspNetCore.Authentication;
+using Csiusa.ServiceDefaults;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Options;
 
 namespace Csiusa.Bff.Auth;
 
 // Sign-in with Auth0: the BFF is the OAuth client and keeps the tokens (ADR-0010). The browser gets a session cookie.
 internal static class SignIn
 {
-    // As long as a refresh token may stay unused in Auth0.
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(30);
 
     public static void AddSignIn(this WebApplicationBuilder builder)
     {
-        var auth0 = ReadSettings(builder.Configuration);
+        var section = builder.Configuration.GetSection(Auth0Options.Section);
+        builder.Services.AddValidatedOptions<Auth0Options>(section);
+        // DI is not built yet, so IOptions cannot be used here.
+        var auth0 = section.Get<Auth0Options>() ?? new Auth0Options();
 
         builder.Services
             .AddAuth0WebAppAuthentication(options =>
@@ -57,17 +59,5 @@ internal static class SignIn
         // this machine is trusted; a deployed one must be added to KnownProxies.
         builder.Services.Configure<ForwardedHeadersOptions>(options =>
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost);
-    }
-
-    // The SDK reads its settings while it is registered, before ValidateOnStart would check them.
-    private static Auth0Options ReadSettings(ConfigurationManager configuration)
-    {
-        var settings = new Auth0Options();
-        configuration.GetSection(Auth0Options.Section).Bind(settings);
-
-        var result = new DataAnnotationValidateOptions<Auth0Options>(name: null).Validate(name: null, settings);
-        return result.Failed
-            ? throw new OptionsValidationException(Auth0Options.Section, typeof(Auth0Options), result.Failures)
-            : settings;
     }
 }

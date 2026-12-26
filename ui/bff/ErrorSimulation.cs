@@ -10,7 +10,7 @@ internal static class ErrorSimulation
 {
     private const string Policy = "simulated";
 
-    public static IServiceCollection AddErrorSimulation(this IServiceCollection services) =>
+    public static IServiceCollection AddErrorSimulationPolicy(this IServiceCollection services) =>
         services.Configure<RateLimiterOptions>(options => options.AddFixedWindowLimiter(Policy, limiter =>
         {
             limiter.PermitLimit = 1;
