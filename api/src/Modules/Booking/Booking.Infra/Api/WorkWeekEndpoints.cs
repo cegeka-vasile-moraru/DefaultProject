@@ -23,6 +23,13 @@ internal static class WorkWeekEndpoints
                 return result.Match(freeTimes => Results.Ok(freeTimes.ToResponse()), errors => errors.ToProblem());
             });
 
+        app.MapGroup("/organizations/{organizationId:guid}/free-days").WithTags("WorkWeeks").AllowAnonymous()
+            .MapGet("/", async (Guid organizationId, Guid serviceId, IMessageBus bus, CancellationToken ct) =>
+            {
+                var result = await bus.InvokeAsync<ErrorOr<IReadOnlyList<FreeDay>>>(new FindFreeDays(organizationId, serviceId), ct);
+                return result.Match(freeDays => Results.Ok(freeDays.Select(day => day.ToResponse())), errors => errors.ToProblem());
+            });
+
         var manage = app.MapManageGroup("/weeks/{week}").WithTags("WorkWeeks");
 
         manage.MapGet("/", async (Guid organizationId, IsoWeek week, IMessageBus bus, CancellationToken ct) =>

@@ -18,6 +18,9 @@ internal static partial class WorkWeekMapper
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
     public static partial FreeTimesResponse ToResponse(this FreeTimes freeTimes);
 
+    [MapperRequiredMapping(RequiredMappingStrategy.Target)]
+    public static partial FreeDayResponse ToResponse(this FreeDay freeDay);
+
     // Without the SpecialistId: the ranges are already grouped by Specialist.
     [MapperRequiredMapping(RequiredMappingStrategy.Target)]
     private static partial HoursRange ToRange(AvailableHours hours);

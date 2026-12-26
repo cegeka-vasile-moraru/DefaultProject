@@ -149,6 +149,9 @@ Authorization: Bearer {{accessToken}}
 ### When a Service can be booked in a week: 200, no sign-in. Leave out the specialistId for the times of all Specialists.
 GET {{baseUrl}}/organizations/{{organizationId}}/weeks/2027-W01/free-times?serviceId={{serviceId}}&specialistId={{specialistId}}
 
+### The same day by day for a month from today, with who can be chosen at each time: 200, no sign-in
+GET {{baseUrl}}/organizations/{{organizationId}}/free-days?serviceId={{serviceId}}
+
 ### Book a Specialist in a confirmed week, at one of the free times: 201. A new id each run; the same time again is a 409.
 POST {{baseUrl}}/organizations/{{organizationId}}/bookings
 Authorization: Bearer {{accessToken}}
