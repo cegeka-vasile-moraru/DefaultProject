@@ -7,6 +7,10 @@ words used here and in the code are defined in [`GLOSSARY.md`](GLOSSARY.md).
 The API is a .NET modular monolith (Identity, Booking, Operations) on PostgreSQL; the UI is an
 Angular app behind a BFF.
 
+**Not deployed yet, on purpose.** Most of the product is still missing: Organizations and their Specialists, roles,
+real emails and the booking pages. Until those are in place it runs only on a developer's machine and in CI. What the
+first deployment needs is in the ADRs (0008, 0010 and 0012).
+
 ## Run and check
 
 | Command | What it does |

@@ -1,28 +1,55 @@
 # Booking
 
-A booking system where Customers reserve a Specialist at a Workshop for a Service at a TimeSlot. Modeled generically enough to fit either a hair salon or an auto-mechanic shop without redesign.
+A booking system where Customers reserve a Specialist at an Organization for a Service at a TimeSlot. Modeled generically enough to fit either a hair salon or an auto-mechanic shop without redesign.
 
 ## Language
 
-**Workshop**:
-The business offering services — a hair salon or an auto-mechanic shop.
-_Avoid_: Salon, Shop, Business
+**Organization**:
+A business that offers **Services** at one location — a hair salon or an auto-mechanic shop. A chain is one **Organization** per location.
+_Avoid_: Workshop, Salon, Shop, Business, Tenant
 
 **Specialist**:
-The person who performs a Service at a Workshop — a stylist or a mechanic.
+A person who performs **Services** at exactly one **Organization** — a stylist or a mechanic. Someone who works at two is two **Specialists**.
 _Avoid_: Stylist, Mechanic, Provider, Staff
 
 **Service**:
-A specific offering a Specialist performs — a haircut, an oil change.
+An offering of an **Organization**, with one price and one duration whoever performs it — a haircut, an oil change.
 _Avoid_: Treatment, Job
 
+**Default Service**:
+A **Service** a **Customer** can request without choosing a **Specialist**, in a **WorkWeek** that is not confirmed yet. An **Organization** can have several.
+
+**Availability**:
+The hours in one **WorkWeek** when a **Specialist** can be booked.
+_Avoid_: Schedule, Working hours, Shift
+
+**WorkWeek**:
+One calendar week of an **Organization**, Monday to Sunday, with the **Availability** of all its **Specialists**. The **Organization** confirms it as a whole; until then its hours are a proposal copied from the last confirmed one.
+_Avoid_: Week, Calendar, Rota
+
 **Customer**:
-The person who books a Service. Anyone signed in becomes one with their first **Booking**.
+The person who books a **Service**, at any number of **Organizations**. Anyone signed in becomes one with their first **Booking**.
 _Avoid_: Client, User, Account
 
 **Booking**:
-A Customer's reservation of a Specialist for a Service at a TimeSlot.
+A **Customer**'s reservation of a **Service** at an **Organization** for a **TimeSlot**. It is always in one of four statuses: **Requested**, **Confirmed**, **Declined** or **Cancelled**.
 _Avoid_: Appointment, Reservation
+
+**Requested**:
+A **Booking** made without a **Specialist**, waiting for the **Organization**.
+_Avoid_: Pending, Unassigned
+
+**Confirmed**:
+A **Booking** that has its **Specialist** and will take place.
+_Avoid_: Accepted, Approved
+
+**Declined**:
+A **Requested** **Booking** the **Organization** could not take, or had not answered by its start.
+_Avoid_: Rejected, Expired
+
+**Cancelled**:
+A **Booking** called off before its start, by the **Customer** or the **Organization**.
+_Avoid_: Deleted
 
 **TimeSlot**:
 The specific time window a Booking reserves.
@@ -34,4 +61,4 @@ _Avoid_: Message (Email is a delivery channel, not the concept itself)
 
 ## Open questions
 
-- Where the address of a **Notification** comes from: a **Customer**'s email address belongs with the **Customer** in the Identity module, not with their **Bookings** (ADR-0011), but the access token does not carry it. So how Identity gets it is undecided, and so is how it reaches whoever sends the **Notification**: carried with the **Booking**, looked up when sending, or shared when the **Customer** signs up.
+- How Identity gets a **Customer**'s email address: it belongs with the **Customer** (ADR-0011) and is looked up there when a **Notification** is sent, but the access token does not carry it. To be decided with the way users sign in.
