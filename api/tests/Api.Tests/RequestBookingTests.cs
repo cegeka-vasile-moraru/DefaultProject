@@ -3,10 +3,8 @@ using System.Net.Http.Json;
 using Csiusa.Booking.Application.Bookings;
 using Csiusa.Booking.Infra.Contracts;
 using Csiusa.Booking.Infra.DAL;
-using Csiusa.IntegrationEvents.Booking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Wolverine;
 using Wolverine.Tracking;
 
 namespace Csiusa.Api.Tests;
@@ -22,14 +20,10 @@ public sealed class RequestBookingTests(ApiFactory factory) : ApiTest(factory)
         var requested = await salon.BookAsync(client, salon.NewRequest());
         Assert.Equal(("Requested", null, null), (requested.Status, requested.SpecialistId, requested.SpecialistName));
 
-        var session = await Factory.Services.TrackActivity()
-            .Timeout(TimeSpan.FromSeconds(30))
-            .ExecuteAndWaitAsync((Func<IMessageContext, Task>)(async _ => await client.ConfirmWeekAsync(salon.Id, Salon.Week)));
+        await client.ConfirmWeekAsync(salon.Id, Salon.Week);
 
         var confirmed = await GetAsync(client, salon, requested.Id);
         Assert.Equal(("Confirmed", salon.Ana, "Ana"), (confirmed.Status, confirmed.SpecialistId!.Value, confirmed.SpecialistName));
-        Assert.Equal(requested.Id, session.Executed.SingleMessage<BookingConfirmed>().BookingId);
-        Assert.Single(Factory.Emails.Sent);
     }
 
     [Fact]

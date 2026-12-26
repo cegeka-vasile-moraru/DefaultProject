@@ -34,7 +34,7 @@ public static class RequestBookingHandler
 {
     public static async Task<(ErrorOr<Created> Result, OutgoingMessages Messages)> Handle(RequestBooking command,
         WeekLoader weeks, ActiveServices activeServices, ISpecialistRepository specialists, IBookingRepository bookings,
-        IDateTimeProvider clock, CancellationToken cancellationToken)
+        BookingAnnouncer announcer, IDateTimeProvider clock, CancellationToken cancellationToken)
     {
         using var activity = BookingTelemetry.StartRequesting(command.BookingId);
 
@@ -49,7 +49,7 @@ public static class RequestBookingHandler
         bookings.Add(booking);
         BookingTelemetry.RecordRequested(activity);
 
-        var messages = new OutgoingMessages();
+        var messages = await announcer.RequestedAsync(booking, cancellationToken);
         messages.Schedule(new DeclineUnansweredBooking(booking.OrganizationId, booking.Id), booking.StartsAt);
         return (Result.Created, messages);
 

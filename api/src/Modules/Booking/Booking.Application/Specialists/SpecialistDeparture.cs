@@ -4,6 +4,7 @@ using Csiusa.Booking.Domain.Bookings;
 using Csiusa.Booking.Domain.Specialists;
 using Csiusa.Time;
 using ErrorOr;
+using Wolverine;
 
 namespace Csiusa.Booking.Application.Specialists;
 
@@ -11,8 +12,8 @@ namespace Csiusa.Booking.Application.Specialists;
 public sealed class SpecialistDeparture(WeekLoader weeks, ISpecialistRepository specialists, AffectedBookings affectedBookings,
     IDateTimeProvider clock)
 {
-    // Call it before changing the Specialist, as with AffectedBookings.
-    public async Task<ErrorOr<Success>> SettleAsync(Guid organizationId, Guid specialistId, bool cancelBookings,
+    // Call it before changing the Specialist, as with AffectedBookings, and publish what it returns.
+    public async Task<ErrorOr<OutgoingMessages>> SettleAsync(Guid organizationId, Guid specialistId, bool cancelBookings,
         CancellationToken cancellationToken)
     {
         var now = new DateTimeOffset(clock.UtcNow);
@@ -33,6 +34,6 @@ public sealed class SpecialistDeparture(WeekLoader weeks, ISpecialistRepository 
             BookingRequests.MoveAwayFrom(specialistId, week.Bookings, all, week.Schedule);
         }
 
-        return Result.Success;
+        return cancelled;
     }
 }

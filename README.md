@@ -149,16 +149,20 @@ flowchart LR
     email["<b>Email provider</b><br/>not chosen yet"]
 
     bff -- "/organizations/*<br/>/bookings/*" --> booking
-    booking -- "BookSpecialist<br/>returns booking.confirmed" --> wolverine
+    booking -- "commands and queries;<br/>the commands return booking.* events" --> wolverine
     bff -- "/operations/admin/*" --> operations
     operations -- "SimulateError<br/>returns operations.error-simulated" --> wolverine
-    wolverine -- "booking.confirmed<br/>after commit" --> operations
+    wolverine -- "booking.requested" --> operations
+    wolverine -- "booking.confirmed<br/>after commit, as every event" --> operations
+    wolverine -- "booking.declined" --> operations
+    wolverine -- "booking.cancelled" --> operations
+    wolverine -- "booking.specialist-changed" --> operations
     wolverine -- "operations.error-simulated" --> operations
     booking -- "CustomerId of the signed-in user<br/>ICustomerDirectory, a direct call" --> identity
     identity -- "EF Core" --> db
     booking -- "EF Core" --> db
     wolverine -- "Outbox, Inbox" --> db
-    operations -- "confirmation email<br/>(logged for now)" --> email
+    operations -- "an email per event<br/>(logged for now)" --> email
 ```
 
 ### 4. Modules
@@ -178,7 +182,7 @@ flowchart LR
     Booking["<b>Booking</b><br/>Organizations, what they offer,<br/>Bookings and the TimeSlots they take"]
     Operations["<b>Operations</b><br/>Notifications: emails, resends, delivery results;<br/>admin: health, simulated errors;<br/>later the audit log"]
 
-    Booking -- "booking.confirmed<br/>integration event, through the Outbox;<br/>Operations conforms to it" --> Operations
+    Booking -- "what happened to a Booking (booking.confirmed, ...)<br/>integration events, through the Outbox;<br/>Operations conforms to it" --> Operations
     Identity -- "the CustomerId of the signed-in user<br/>synchronous call, through Identity.Contracts;<br/>Booking stores the id only (ADR-0011)" --> Booking
     Identity -. "the Customer's email address?<br/>emails go to a placeholder for now" .-> Operations
 ```

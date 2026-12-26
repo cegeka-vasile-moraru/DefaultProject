@@ -15,6 +15,7 @@ public static class BookingApplication
     {
         services.ConfigureWolverine(opts => opts.Discovery.IncludeAssembly(typeof(BookingApplication).Assembly));
         services.AddScoped<AffectedBookings>();
+        services.AddScoped<BookingAnnouncer>();
         services.AddScoped<IValidator<BookSpecialist>, BookSpecialistValidator>();
         services.AddScoped<IValidator<RequestBooking>, RequestBookingValidator>();
         services.AddScoped<IValidator<AssignSpecialist>, AssignSpecialistValidator>();

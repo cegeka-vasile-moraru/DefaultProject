@@ -4,6 +4,7 @@ using Csiusa.Booking.Domain.WorkWeeks;
 using Csiusa.Time;
 using ErrorOr;
 using FluentValidation;
+using Wolverine;
 using Wolverine.Attributes;
 
 namespace Csiusa.Booking.Application.WorkWeeks;
@@ -29,14 +30,14 @@ public sealed class SetSpecialistHoursValidator : AbstractValidator<SetSpecialis
 
 public static class SetSpecialistHoursHandler
 {
-    public static async Task<ErrorOr<Updated>> Handle(SetSpecialistHours command, WeekLoader weeks,
-        ISpecialistRepository specialists, AffectedBookings affectedBookings, ILocalTime localTime, IDateTimeProvider clock,
+    public static async Task<(ErrorOr<Updated> Result, OutgoingMessages Messages)> Handle(SetSpecialistHours command,
+        WeekLoader weeks, ISpecialistRepository specialists, AffectedBookings affectedBookings, ILocalTime localTime, IDateTimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (await weeks.LockAsync(command.OrganizationId, command.Week, cancellationToken) is not { } week
             || await specialists.FindAsync(command.OrganizationId, command.SpecialistId, cancellationToken) is null)
         {
-            return SpecialistErrors.NotFound;
+            return (SpecialistErrors.NotFound, []);
         }
 
         var now = new DateTimeOffset(clock.UtcNow);
@@ -47,7 +48,7 @@ public static class SetSpecialistHoursHandler
         var check = week.WorkWeek.CheckHours(hours, today);
         if (check.IsError)
         {
-            return check.Errors;
+            return (check.Errors, []);
         }
 
         // Requests are looked at when the week is confirmed, so before that nothing is affected.
@@ -59,10 +60,10 @@ public static class SetSpecialistHoursHandler
         var cancelled = await affectedBookings.CancelAsync(affected, command.CancelBookings, now, cancellationToken);
         if (cancelled.IsError)
         {
-            return cancelled.Errors;
+            return (cancelled.Errors, []);
         }
 
         week.WorkWeek.SetHours(command.SpecialistId, hours, today);
-        return Result.Updated;
+        return (Result.Updated, cancelled.Value);
     }
 }

@@ -4,10 +4,10 @@ using Csiusa.Booking.Domain.Bookings;
 using Csiusa.Booking.Domain.Organizations;
 using Csiusa.Booking.Domain.Specialists;
 using Csiusa.Booking.Domain.WorkWeeks;
-using Csiusa.IntegrationEvents.Booking;
 using Csiusa.Time;
 using ErrorOr;
 using FluentValidation;
+using Wolverine;
 using Wolverine.Attributes;
 
 namespace Csiusa.Booking.Application.Bookings;
@@ -39,15 +39,15 @@ public sealed class BookSpecialistValidator : AbstractValidator<BookSpecialist>
 public static class BookSpecialistHandler
 {
     // One use case, one transaction: Wolverine sees the DbContext behind the repositories and calls SaveChanges when
-    // this returns. The returned integration event is written to the Outbox in that same transaction, so it goes out
-    // if and only if the Booking is stored.
+    // this returns. The returned integration events are written to the Outbox in that same transaction, so they go
+    // out if and only if the Booking is stored.
     //
     // The caller asks for the ErrorOr<Created> through IMessageBus.InvokeAsync<ErrorOr<Created>>, so Wolverine hands
-    // it back instead of publishing it. On an expected failure nothing is added and the event is null, which
-    // Wolverine does not cascade: SaveChanges still runs, but has nothing to write.
-    public static async Task<(ErrorOr<Created> Result, BookingConfirmed? Event)> Handle(BookSpecialist command,
+    // it back instead of publishing it. On an expected failure nothing is added and there are no
+    // messages: SaveChanges still runs, but has nothing to write.
+    public static async Task<(ErrorOr<Created> Result, OutgoingMessages Messages)> Handle(BookSpecialist command,
         WeekLoader weeks, ActiveServices activeServices, ISpecialistRepository specialists, IBookingRepository bookings,
-        IDateTimeProvider clock, CancellationToken cancellationToken)
+        BookingAnnouncer announcer, IDateTimeProvider clock, CancellationToken cancellationToken)
     {
         using var activity = BookingTelemetry.StartConfirming(command.BookingId);
 
@@ -55,14 +55,14 @@ public static class BookSpecialistHandler
         if (confirmed.IsError)
         {
             BookingTelemetry.RecordRejected(activity, confirmed.Errors);
-            return (confirmed.Errors, null);
+            return (confirmed.Errors, []);
         }
 
         var booking = confirmed.Value;
         bookings.Add(booking);
         BookingTelemetry.RecordConfirmed(activity);
 
-        return (Result.Created, booking.ToConfirmed());
+        return (Result.Created, await announcer.ConfirmedAsync([booking], cancellationToken));
 
         async Task<ErrorOr<Domain.Bookings.Booking>> ConfirmAsync()
         {

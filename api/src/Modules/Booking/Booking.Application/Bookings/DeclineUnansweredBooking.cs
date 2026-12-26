@@ -1,5 +1,6 @@
 using Csiusa.Booking.Application.WorkWeeks;
 using Csiusa.Booking.Domain.Bookings;
+using Wolverine;
 using Wolverine.Attributes;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
@@ -18,13 +19,17 @@ public static class DeclineUnansweredBookingHandler
             .RetryWithCooldown(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30))
             .Then.MoveToErrorQueue();
 
-    public static async Task Handle(DeclineUnansweredBooking command, WeekLoader weeks, CancellationToken cancellationToken)
+    public static async Task<OutgoingMessages> Handle(DeclineUnansweredBooking command, WeekLoader weeks,
+        BookingAnnouncer announcer, CancellationToken cancellationToken)
     {
         // Most were answered long ago.
         if (await weeks.LockWithBookingAsync(command.OrganizationId, command.BookingId, cancellationToken)
-            is var (_, booking) && booking.Status == BookingStatus.Requested)
+            is not var (_, booking) || booking.Status != BookingStatus.Requested)
         {
-            booking.Decline();
+            return [];
         }
+
+        booking.Decline();
+        return await announcer.DeclinedAsync(booking, cancellationToken);
     }
 }

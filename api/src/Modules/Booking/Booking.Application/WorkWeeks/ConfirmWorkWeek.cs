@@ -16,8 +16,8 @@ public sealed record ConfirmWorkWeek([property: Audit] Guid OrganizationId, IsoW
 public static class ConfirmWorkWeekHandler
 {
     public static async Task<(ErrorOr<Updated> Result, OutgoingMessages Messages)> Handle(ConfirmWorkWeek command,
-        IOrganizationRepository organizations, WeekLoader weeks, ISpecialistRepository specialists, ILocalTime localTime,
-        IDateTimeProvider clock, CancellationToken cancellationToken)
+        IOrganizationRepository organizations, WeekLoader weeks, ISpecialistRepository specialists, BookingAnnouncer announcer,
+        ILocalTime localTime, IDateTimeProvider clock, CancellationToken cancellationToken)
     {
         if (await weeks.LockAsync(command.OrganizationId, command.Week, cancellationToken) is not { } week
             || await organizations.FindAsync(command.OrganizationId, cancellationToken) is null)
@@ -36,13 +36,11 @@ public static class ConfirmWorkWeekHandler
         var bookings = BookingRequests.Confirm(week.Bookings,
             await specialists.ListAsync(command.OrganizationId, cancellationToken), week.Schedule, now);
 
-        var messages = new OutgoingMessages();
-        foreach (var booking in bookings)
+        foreach (var _ in bookings)
         {
             BookingTelemetry.RecordConfirmed();
-            messages.Add(booking.ToConfirmed());
         }
 
-        return (Result.Updated, messages);
+        return (Result.Updated, await announcer.ConfirmedAsync(bookings, cancellationToken));
     }
 }

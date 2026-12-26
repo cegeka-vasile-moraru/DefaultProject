@@ -26,6 +26,7 @@ internal static class BookingDatabase
 
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IBookingDetailsReader, BookingDetailsReader>();
+        services.AddScoped<IOrganizationNamesReader, OrganizationNamesReader>();
         services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         services.AddScoped<IServiceRepository, ServiceRepository>();
         services.AddScoped<ISpecialistRepository, SpecialistRepository>();
