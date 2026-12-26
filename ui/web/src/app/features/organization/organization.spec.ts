@@ -14,6 +14,14 @@ describe('Organization', () => {
   const startsAt = `${daysOf(week)[1]}T10:00:00+02:00`;
   const freeTimes = `/organizations/o1/weeks/${week}/free-times?serviceId=s1`;
 
+  const salon = {
+    id: 'o1',
+    name: 'Salon Ana',
+    isActive: true,
+    showsServices: true,
+    showsSpecialists: true,
+  };
+
   let backend: HttpTestingController;
   let page: HTMLElement;
 
@@ -42,9 +50,13 @@ describe('Organization', () => {
     page = harness.routeNativeElement!;
   }
 
-  async function open(query: Record<string, string>, signedIn = true): Promise<void> {
+  async function open(
+    query: Record<string, string>,
+    signedIn = true,
+    profile: object = salon,
+  ): Promise<void> {
     await navigate({ serviceId: 's1', ...query }, signedIn);
-    await answer('/organizations/o1', { id: 'o1', name: 'Salon Ana', isActive: true });
+    await answer('/organizations/o1', profile);
     await answer('/organizations/o1/services', [
       { id: 's1', name: 'Haircut', price: 250, currency: 'MDL', durationMinutes: 30 },
     ]);
@@ -111,7 +123,7 @@ describe('Organization', () => {
 
   it('opens on the times of a default service', async () => {
     await navigate({});
-    await answer('/organizations/o1', { id: 'o1', name: 'Salon Ana', isActive: true });
+    await answer('/organizations/o1', salon);
     await answer('/organizations/o1/services', [
       { id: 's2', name: 'Colouring', price: 900, currency: 'MDL', durationMinutes: 90 },
       {
@@ -131,6 +143,28 @@ describe('Organization', () => {
 
     expect(TestBed.inject(Router).url).toContain('serviceId=s1');
     button('Send request')!.click();
+    const { body } = backend.expectOne('/organizations/o1/bookings').request;
+    expect(body).toMatchObject({ serviceId: 's1', startsAt });
+  });
+
+  it('books whoever is free where specialists are not shown', async () => {
+    await open({ startsAt }, true, { ...salon, showsSpecialists: false });
+    await answer(freeTimes, { week, isConfirmed: true, times: [startsAt] });
+
+    expect(button('Ana')).toBeUndefined();
+    button('Book')!.click();
+
+    const { body } = backend.expectOne('/organizations/o1/bookings').request;
+    expect(body).toMatchObject({ serviceId: 's1', specialistId: null, startsAt });
+  });
+
+  it('books the default service where services are not shown, whatever the address asks for', async () => {
+    await open({ serviceId: 's9', startsAt }, true, { ...salon, showsServices: false });
+    await answer(freeTimes, { week, isConfirmed: false, times: [startsAt] });
+
+    expect(page.textContent).not.toContain('Service');
+    button('Send request')!.click();
+
     const { body } = backend.expectOne('/organizations/o1/bookings').request;
     expect(body).toMatchObject({ serviceId: 's1', startsAt });
   });

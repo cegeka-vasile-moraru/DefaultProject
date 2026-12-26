@@ -9,6 +9,9 @@ export interface Organization {
   readonly phone: string | null;
   readonly email: string | null;
   readonly website: string | null;
+  // Whether the customer chooses these when booking.
+  readonly showsServices: boolean;
+  readonly showsSpecialists: boolean;
   readonly isActive: boolean;
 }
 

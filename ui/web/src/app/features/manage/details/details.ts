@@ -72,6 +72,15 @@ const WEB_ADDRESS = /^https?:\/\/\S+$/i;
             <mat-error>{{ form.accentColor().errors()[0]?.message }}</mat-error>
           </mat-form-field>
         </div>
+        <fieldset class="flex flex-col">
+          <legend class="font-medium">Customers choose when they book</legend>
+          <mat-checkbox [formField]="form.showsServices">
+            The service: if not, they get your default one
+          </mat-checkbox>
+          <mat-checkbox [formField]="form.showsSpecialists">
+            The specialist: if not, they get whoever is free
+          </mat-checkbox>
+        </fieldset>
         <mat-checkbox [formField]="form.isActive">
           Active: customers can find and book it
         </mat-checkbox>
@@ -120,6 +129,8 @@ export default class ManageDetails {
       logoLink: saved?.logoLink ?? '',
       primaryColor: saved?.primaryColor ?? '',
       accentColor: saved?.accentColor ?? '',
+      showsServices: saved?.showsServices ?? true,
+      showsSpecialists: saved?.showsSpecialists ?? true,
       isActive: saved?.isActive ?? true,
     };
   });

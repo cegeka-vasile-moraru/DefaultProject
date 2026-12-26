@@ -69,9 +69,11 @@ interface Choice {
         @if (!profile.isActive) {
           <p>This organization takes no bookings at the moment.</p>
         } @else {
-          <section class="flex flex-col gap-3">
-            <h2 class="text-xl">Service</h2>
-            @if (services.hasValue()) {
+          @if (!services.hasValue()) {
+            <app-load-state [resource]="services" />
+          } @else if (profile.showsServices || !service()) {
+            <section class="flex flex-col gap-3">
+              <h2 class="text-xl">Service</h2>
               <div class="grid gap-3 sm:grid-cols-2">
                 @for (item of services.value(); track item.id) {
                   <app-choice-button
@@ -84,10 +86,8 @@ interface Choice {
                   <p>There is nothing to book here yet.</p>
                 }
               </div>
-            } @else {
-              <app-load-state [resource]="services" />
-            }
-          </section>
+            </section>
+          }
 
           @if (service()) {
             <section class="flex flex-col gap-4">
@@ -100,7 +100,7 @@ interface Choice {
               />
 
               @if (weekTimes.hasValue()) {
-                @if (weekTimes.value().isConfirmed) {
+                @if (choosesSpecialist()) {
                   <h3 class="text-base font-medium">With whom?</h3>
                   @if (specialists.hasValue()) {
                     <div class="grid gap-3 sm:grid-cols-3">
@@ -117,7 +117,7 @@ interface Choice {
                   } @else {
                     <app-load-state [resource]="specialists" />
                   }
-                } @else if (weekTimes.value().times.length) {
+                } @else if (isRequest() && weekTimes.value().times.length) {
                   <p class="rounded-lg bg-surface-container p-4">
                     The hours of this week are not confirmed yet. You can send a request now, and
                     {{ profile.name }} confirms it with one of its specialists.
@@ -200,10 +200,14 @@ export default class Organization {
     this.api.url(`${this.path()}/specialists`),
   );
 
+  private readonly shows = computed(() =>
+    this.organization.hasValue() ? this.organization.value() : undefined,
+  );
+
   // Until one is chosen, a Default Service, so the page opens on a week with its times: it can be booked in every week.
   protected readonly service = computed(() => {
     const services = this.services.hasValue() ? this.services.value() : [];
-    const chosen = this.serviceId();
+    const chosen = this.shows()?.showsServices === false ? undefined : this.serviceId();
     return chosen
       ? services.find((service) => service.id === chosen)
       : (services.find((service) => service.isDefault) ?? services.at(0));
@@ -227,7 +231,7 @@ export default class Organization {
   });
   private readonly specialistTimes = httpResource<FreeTimes>(() => {
     const [service, specialist] = [this.service(), this.specialist()];
-    return service && specialist && this.isConfirmed()
+    return service && specialist && this.choosesSpecialist()
       ? this.freeTimesUrl({ serviceId: service.id, specialistId: specialist.id })
       : undefined;
   });
@@ -235,9 +239,12 @@ export default class Organization {
     () => this.weekTimes.hasValue() && this.weekTimes.value().isConfirmed,
   );
   protected readonly isRequest = computed(() => !this.isConfirmed());
-  // None until a Specialist is chosen in a confirmed week.
+  protected readonly choosesSpecialist = computed(
+    () => this.isConfirmed() && !!this.shows()?.showsSpecialists,
+  );
+  // None until the Specialist is chosen, where there is one to choose.
   protected readonly times = computed(() => {
-    if (this.isRequest()) {
+    if (!this.choosesSpecialist()) {
       return this.weekTimes;
     }
     return this.specialist() ? this.specialistTimes : null;
@@ -253,7 +260,7 @@ export default class Organization {
     if (!service || !startsAt || !this.isFree()) {
       return null;
     }
-    const specialist = this.isRequest() ? undefined : this.specialist();
+    const specialist = this.choosesSpecialist() ? this.specialist() : undefined;
     return {
       what: specialist ? `${service.name} with ${specialist.name}` : service.name,
       when: `${longDay(dateOf(startsAt))}, ${timeOf(startsAt)}`,
@@ -289,7 +296,7 @@ export default class Organization {
       await this.api.post(`${this.path()}/bookings`, {
         bookingId: crypto.randomUUID(),
         serviceId: this.service()?.id,
-        specialistId: isRequest ? null : this.specialistId(),
+        specialistId: this.choosesSpecialist() ? this.specialistId() : null,
         startsAt: this.startsAt(),
       });
       this.notices.done(isRequest ? 'Your request is sent.' : 'Your booking is confirmed.');
