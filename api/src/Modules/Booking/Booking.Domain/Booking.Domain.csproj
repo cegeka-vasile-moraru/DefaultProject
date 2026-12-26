@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Entities, rules, errors and repository interfaces. No Wolverine and no FluentValidation: use cases are in Booking.Application. -->
+  <ItemGroup>
+    <!-- Expected failures as values (ADR-0005): a plain value type, not a technical dependency. -->
+    <PackageReference Include="ErrorOr" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../BuildingBlocks/DomainModel/DomainModel.csproj" />
+  </ItemGroup>
+
+</Project>

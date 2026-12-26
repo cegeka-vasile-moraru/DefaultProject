@@ -1,11 +1,10 @@
-using Csiusa.Booking.Core.Bookings.Rules;
+using Csiusa.Booking.Domain.Bookings.Rules;
 using Csiusa.DomainModel;
 using ErrorOr;
 
-namespace Csiusa.Booking.Core.Bookings;
+namespace Csiusa.Booking.Domain.Bookings;
 
-// Placeholder shape: the real aggregate boundary is still open
-// ("Decide Booking aggregate boundaries"). Keep it thin until that lands.
+// Placeholder shape: nothing checks yet that the Specialist and the Service exist, or that the time is free (ADR-0012, #27).
 public sealed class Booking : AggregateRoot
 {
     private Booking() { }

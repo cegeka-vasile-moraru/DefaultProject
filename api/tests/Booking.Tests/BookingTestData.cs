@@ -1,4 +1,4 @@
-using Csiusa.Booking.Core.Bookings;
+using Csiusa.Booking.Application.Bookings;
 using Csiusa.Time;
 using ErrorOr;
 using Microsoft.Extensions.Time.Testing;
@@ -27,8 +27,8 @@ internal static class BookingTestData
         new(Guid.NewGuid(), CustomerId, SpecialistId, ServiceId, StartsAt, EndsAt);
 
     // The domain call the handler makes, with the command's values.
-    public static ErrorOr<Core.Bookings.Booking> ConfirmAt(this ConfirmBooking command, DateTimeOffset now) =>
-        Core.Bookings.Booking.Confirm(command.BookingId, command.CustomerId, command.SpecialistId,
+    public static ErrorOr<Domain.Bookings.Booking> ConfirmAt(this ConfirmBooking command, DateTimeOffset now) =>
+        Domain.Bookings.Booking.Confirm(command.BookingId, command.CustomerId, command.SpecialistId,
             command.ServiceId, command.StartsAt, command.EndsAt, now);
 
     public static string[] Codes<T>(this ErrorOr<T> result) => [.. result.Errors.Select(error => error.Code)];

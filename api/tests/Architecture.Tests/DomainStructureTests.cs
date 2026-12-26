@@ -7,7 +7,8 @@ using ErrorOr;
 namespace Csiusa.Architecture.Tests;
 
 // ADR-0009: how a module's domain model is organized. An aggregate lives in the feature folder named after it in the
-// plural, beside the use cases that change it (CoreTests); Booking.Core/Bookings/ is the worked example.
+// plural, in Core beside the use cases that change it (CoreTests), or in Domain once Core is split;
+// Booking.Domain/Bookings/ is the worked example.
 // The folder holds the aggregate root (state, behaviour, invariants), <Aggregate>Errors (every expected failure, with
 // stable codes), I<Aggregate>Repository (implemented in Infra/DAL) and Rules/ (one class per invariant, named
 // <Aggregate>...Rule).
@@ -43,6 +44,22 @@ public sealed class DomainStructureTests
         Assert.NotEmpty(roots);
         Assert.Equal(roots.Select(type => type.FullName).Order(StringComparer.Ordinal),
             aggregateRoots.Select(type => type.FullName).Order(StringComparer.Ordinal));
+    }
+
+    // Splitting Core puts the domain model in Domain, and Application holds use cases only.
+    [Fact]
+    public void The_Application_of_a_split_module_holds_no_part_of_the_domain_model()
+    {
+        var misplaced = Codebase.Modules.Where(module => module.IsSplit)
+            .SelectMany(module => Codebase.TypesOf(module.Application))
+            .Where(type => type.IsSubclassOf(typeof(Entity))
+                || type.IsSubclassOf(typeof(ValueObject))
+                || typeof(IBusinessRule).IsAssignableFrom(type)
+                || type.Name.EndsWith("Errors", StringComparison.Ordinal)
+                || type.Name.EndsWith("Repository", StringComparison.Ordinal))
+            .Select(type => type.FullName);
+
+        Assert.Empty(misplaced);
     }
 
     // "One internal sealed record per invariant, in Rules/, named for what must hold (...Rule)."
@@ -100,7 +117,8 @@ public sealed class DomainStructureTests
         // Whole words: IDateTimeProvider is the allowed way in, and it contains "TimeProvider".
         string[] clockReads = [@"\bDateTime\.(UtcNow|Now|Today)\b", @"\bDateTimeOffset\.(UtcNow|Now)\b", @"\bTimeProvider\b"];
         var readers = Codebase.Modules
-            .SelectMany(module => Codebase.SourceFiles(Path.Combine(Codebase.Src, "Modules", module.Name, $"{module.Name}.Core")))
+            .SelectMany(module => module.CoreProjects.SelectMany(project =>
+                Codebase.SourceFiles(Path.Combine(Codebase.Src, "Modules", module.Name, project))))
             .SelectMany(file => clockReads
                 .Where(read => Regex.IsMatch(File.ReadAllText(file), read))
                 .Select(read => $"{Codebase.RelativePath(file)}: {read}"));

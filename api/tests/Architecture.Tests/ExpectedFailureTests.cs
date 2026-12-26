@@ -185,7 +185,7 @@ public sealed partial class ExpectedFailureTests
         type.IsStaticClass()
         && type.IsInAFeatureFolder(module)
         && type.Name.EndsWith("Errors", StringComparison.Ordinal)
-        && module.Core.GetType($"{type.Namespace}.{AggregateOf(type)}") is not null;
+        && module.Domain.GetType($"{type.Namespace}.{AggregateOf(type)}") is not null;
 
     // ErrorOr<Created>, not ErrorOr`1: the type as the source spells it.
     private static string CSharpName(Type type) => type.IsGenericType

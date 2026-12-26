@@ -1055,20 +1055,27 @@
           "WolverineFx.RuntimeCompilation": "[7.2.0, )"
         }
       },
-      "Csiusa.Booking.Core": {
+      "Csiusa.Booking.Application": {
         "type": "Project",
         "dependencies": {
-          "Csiusa.DomainModel": "[1.0.0, )",
+          "Csiusa.Booking.Domain": "[1.0.0, )",
           "Csiusa.IntegrationEvents": "[1.0.0, )",
           "Csiusa.Time": "[1.0.0, )",
           "ErrorOr": "[2.1.1, )",
           "FluentValidation": "[12.2.0, )"
         }
       },
+      "Csiusa.Booking.Domain": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.DomainModel": "[1.0.0, )",
+          "ErrorOr": "[2.1.1, )"
+        }
+      },
       "Csiusa.Booking.Infra": {
         "type": "Project",
         "dependencies": {
-          "Csiusa.Booking.Core": "[1.0.0, )",
+          "Csiusa.Booking.Application": "[1.0.0, )",
           "Csiusa.Database": "[1.0.0, )",
           "Csiusa.Http": "[1.0.0, )",
           "Csiusa.Identity.Contracts": "[1.0.0, )",

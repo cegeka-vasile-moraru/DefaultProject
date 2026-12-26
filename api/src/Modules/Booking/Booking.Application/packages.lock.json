@@ -411,6 +411,13 @@
         "resolved": "7.2.0",
         "contentHash": "VTWqTfwp49nY1K0aqXwVXN/oook1HQUBcQ4T9+GTwOAx+1KOD3pVwzQuvJriQ3hYFyMNgZBaopwWg3tkaACrag=="
       },
+      "Csiusa.Booking.Domain": {
+        "type": "Project",
+        "dependencies": {
+          "Csiusa.DomainModel": "[1.0.0, )",
+          "ErrorOr": "[2.1.1, )"
+        }
+      },
       "Csiusa.DomainModel": {
         "type": "Project",
         "dependencies": {

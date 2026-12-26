@@ -24,20 +24,21 @@ namespace Csiusa.Architecture.Tests;
 //   4. Add both projects to Csiusa.slnx under 2. Modules/<Module>/.
 //   5. Once its Core has logic of its own, add api/tests/<Module>.Tests to Csiusa.slnx under 4. Tests.
 //   6. Add the module to the README's diagrams: the component diagram as "<Module> module", and the module diagram.
+// Splitting a Core that outgrew one project (CoreTests say when): <Module>.Domain takes the aggregates, rules, errors and
+// repository interfaces and references only DomainModel and ErrorOr; <Module>.Application takes the rest, with
+// Add<Module>Application in <Module>Application.cs. Infra references Application, and Application references Domain.
 public sealed class ModuleLayoutTests
 {
     public static TheoryData<string> Modules => Codebase.ModuleNames;
 
-    // Every module has a Core and an Infra, and a Contracts once another module calls it.
+    // Every module has a Core (or a Domain and an Application) and an Infra, and a Contracts once another module calls it.
     [Theory]
     [MemberData(nameof(Modules))]
-    public void A_module_is_a_folder_with_a_Core_an_Infra_and_at_most_a_Contracts_project(string module)
+    public void A_module_is_a_folder_with_a_Core_or_its_two_halves_an_Infra_and_at_most_a_Contracts_project(string module)
     {
-        string[] expected =
-        [
-            $"api/src/Modules/{module}/{module}.Core/{module}.Core.csproj",
-            $"api/src/Modules/{module}/{module}.Infra/{module}.Infra.csproj",
-        ];
+        var expected = Codebase.Module(module).CoreProjects
+            .Append($"{module}.Infra")
+            .Select(project => $"api/src/Modules/{module}/{project}/{project}.csproj");
         var projects = Codebase.Projects
             .Select(project => project.RelativePath)
             .Where(path => path.StartsWith($"api/src/Modules/{module}/", StringComparison.Ordinal))

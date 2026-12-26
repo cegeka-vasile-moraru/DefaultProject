@@ -1,5 +1,6 @@
 using System.Security.Claims;
-using Csiusa.Booking.Core.Bookings;
+using Csiusa.Booking.Application.Bookings;
+using Csiusa.Booking.Domain.Bookings;
 using Csiusa.Booking.Infra.Contracts;
 using Csiusa.Http;
 using Csiusa.Identity.Contracts;

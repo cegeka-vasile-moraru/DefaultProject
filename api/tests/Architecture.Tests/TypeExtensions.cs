@@ -30,11 +30,11 @@ public static class TypeExtensions
         ["Domain", "Application", "Infrastructure", "Commands", "Queries", "Handlers", "Validators", "Entities",
             "ValueObjects", "Rules", "Policies", "Repositories", "Interfaces", "Events"];
 
-    // Directly in a folder at the root of Core that is named for a feature (Booking.Core/Bookings/).
+    // Directly in a folder at the root of Core that is named for a feature (Booking.Application/Bookings/).
     public static bool IsInAFeatureFolder(this Type type, AppModule module) =>
         type.Namespace is { } folder && IsAFeatureFolder(folder, module);
 
-    // In the one folder a feature may have inside it, for its business rules (Booking.Core/Bookings/Rules/).
+    // In the one folder a feature may have inside it, for its business rules (Booking.Domain/Bookings/Rules/).
     public static bool IsInARulesFolder(this Type type, AppModule module) =>
         type.Namespace is { } folder
         && folder.EndsWith(RulesFolder, StringComparison.Ordinal)
@@ -43,10 +43,10 @@ public static class TypeExtensions
     // The namespace of the aggregate a business rule belongs to: the feature folder around its Rules/.
     public static string FeatureOfRule(this Type rule) => rule.Namespace![..^RulesFolder.Length];
 
-    // Declared in <fileName>.cs in the type's own folder at the root of Core.
+    // Declared in <fileName>.cs in the type's own folder at the root of its project.
     public static bool IsDeclaredIn(this Type type, AppModule module, string fileName)
     {
-        var file = Path.Combine(Codebase.Src, "Modules", module.Name, $"{module.Name}.Core",
+        var file = Path.Combine(Codebase.Src, "Modules", module.Name, type.Assembly.GetName().Name!["Csiusa.".Length..],
             type.Namespace!.Split('.')[^1], $"{fileName}.cs");
         return File.Exists(file)
             && Regex.IsMatch(File.ReadAllText(file), $@"^public .*\b(class|record) {type.Name}\b", RegexOptions.Multiline);
@@ -55,15 +55,13 @@ public static class TypeExtensions
     private const string RulesFolder = ".Rules";
 
     private static bool IsAFeatureFolder(string folder, AppModule module) =>
-        folder.StartsWith($"{module.CoreNamespace}.", StringComparison.Ordinal)
-        && folder[(module.CoreNamespace.Length + 1)..] is var feature
-        && !feature.Contains('.', StringComparison.Ordinal)
-        && !LayerFolders.Contains(feature, StringComparer.OrdinalIgnoreCase);
+        module.CoreNamespaces.Any(core => folder.StartsWith($"{core}.", StringComparison.Ordinal)
+            && folder[(core.Length + 1)..] is var feature
+            && !feature.Contains('.', StringComparison.Ordinal)
+            && !LayerFolders.Contains(feature, StringComparer.OrdinalIgnoreCase));
 
     public static bool IsFromAModuleCore(this Type type) =>
-        type.Assembly.GetName().Name is { } name
-        && name.StartsWith("Csiusa.", StringComparison.Ordinal)
-        && name.EndsWith(".Core", StringComparison.Ordinal);
+        Codebase.Modules.Any(module => module.CoreAssemblies.Contains(type.Assembly));
 
     // The types of a type's public properties, and the types they are built from (generic arguments, array elements).
     public static IEnumerable<Type> PropertyTypes(this Type type) => type

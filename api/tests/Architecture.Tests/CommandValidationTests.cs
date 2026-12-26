@@ -16,7 +16,7 @@ public sealed class CommandValidationTests
         var validators = Validators.ToList();
 
         var wrong = validators
-            .Where(found => found.Validator.Assembly != found.Module.Core
+            .Where(found => found.Validator.Assembly != found.Module.Application
                 || !found.Validator.IsInAFeatureFolder(found.Module)
                 || found.Command.Namespace != found.Validator.Namespace
                 || found.Validator is not { IsPublic: true, IsSealed: true }

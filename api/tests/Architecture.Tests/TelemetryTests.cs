@@ -5,7 +5,7 @@ using System.Reflection;
 namespace Csiusa.Architecture.Tests;
 
 // ADR-0007, telemetry. A module's spans and metrics come from one public static <Module>Telemetry class in
-// Core, in a feature folder, its ActivitySource and Meter both named Csiusa.<Module>, its metrics csiusa.<module>.<name>
+// Core (Application, once split), in a feature folder, its ActivitySource and Meter both named Csiusa.<Module>, its metrics csiusa.<module>.<name>
 // (BookingTelemetry, csiusa.booking.bookings.confirmed). Its spans are children of Wolverine's span for the message.
 // Tags carry ids and error codes, never personal data; an expected failure (ErrorOr) is a tag, not an error status.
 public sealed class TelemetryTests
@@ -51,6 +51,7 @@ public sealed class TelemetryTests
             var telemetry = Assert.Single(declaring);
             var name = $"Csiusa.{module.Name}";
             Assert.Equal($"{module.Name}Telemetry", telemetry.Name);
+            Assert.Equal(module.Application, telemetry.Assembly);
             Assert.True(telemetry.IsInAFeatureFolder(module), $"{telemetry.FullName} is not in a feature folder of Core.");
             Assert.True(telemetry is { IsPublic: true, IsAbstract: true, IsSealed: true }, $"{telemetry.Name} is not public static.");
             Assert.All(Values<ActivitySource>(telemetry), source => Assert.Equal(name, source.Name));

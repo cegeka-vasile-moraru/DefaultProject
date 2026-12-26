@@ -139,7 +139,7 @@ flowchart LR
 
     subgraph api ["API: one process"]
         direction LR
-        booking["<b>Booking module</b><br/>Booking.Core, Booking.Infra<br/>confirms Bookings, reads the caller's own"]
+        booking["<b>Booking module</b><br/>Booking.Domain, Booking.Application,<br/>Booking.Infra<br/>confirms Bookings, reads the caller's own"]
         wolverine["<b>Wolverine</b><br/>mediator and message bus<br/>transaction per handler; Outbox, Inbox,<br/>durable local queues (ADR-0003)"]
         operations["<b>Operations module</b><br/>Operations.Core, Operations.Infra<br/>sends Notifications; admin tools"]
         identity["<b>Identity module</b><br/>Identity.Core, Identity.Infra,<br/>Identity.Contracts<br/>Customers and how they sign in"]
@@ -185,16 +185,19 @@ flowchart LR
 
 ### 5. Inside a module
 
-Every module has a Core and an Infra project, and a Contracts project once another module calls it, as Identity has
-(ADR-0008); the domain model follows ADR-0009.
+Every module has a Core and an Infra project, and a Contracts project once another module calls it, as Identity has.
+Booking has outgrown a single Core, so its Core is two projects, Domain and Application (ADR-0008). The domain model
+follows ADR-0009.
 
 ```
 api/src/Modules/Booking/
-├── Booking.Core/              domain and use cases: no EF Core, no ASP.NET Core
-│   ├── Bookings/              one folder per feature: entity, errors, repository interface, use cases
-│   │   ├── ConfirmBooking.cs  one file per use case: the command or query, its validator and its Wolverine handler
-│   │   └── Rules/             all business rules, one file each
-│   └── BookingCore.cs         AddBookingCore registers Core's own services
+├── Booking.Domain/            the domain model: no Wolverine, no EF Core, no ASP.NET Core
+│   └── Bookings/              one folder per feature: entity, errors, repository interface
+│       └── Rules/             all business rules, one file each
+├── Booking.Application/       use cases: no EF Core, no ASP.NET Core
+│   ├── Bookings/              the same folder per feature
+│   │   └── ConfirmBooking.cs  one file per use case: the command or query, its validator and its Wolverine handler
+│   └── BookingApplication.cs  AddBookingApplication registers Application's own services
 └── Booking.Infra/             everything technical
     ├── Api/                   minimal API endpoints, their Mapperly mapper, Booking.http (a request per endpoint)
     ├── Contracts/             DTOs: API requests and responses
@@ -206,15 +209,16 @@ api/src/Api/                   the host: Program.cs, and ServiceRegistration/ fo
 api/src/BuildingBlocks/        shared by the modules: Database, DomainModel, IntegrationEvents, Http, Time, Validation
 ```
 
-Core is a simple vertical slice, without `Domain/` or `Application/` folders: `CoreTests` hold the rule, ADR-0008 says why
-and when a module needs those two as projects.
+In a module with a single Core (Identity, Operations), one folder per feature holds both parts, and `Add<Module>Core`
+registers its services. Core is a simple vertical slice, without `Domain/` or `Application/` folders: `CoreTests` hold
+the rule, ADR-0008 says why and when a module needs those two as projects.
 
 Each project registers its own services in one method. Infra does it in two steps, because it is also the module's
 entry point:
 
 ```
 Program.cs ──► AddBookingModule                Infra, step 1: only calls each project's registration
-                 ├──► AddBookingCore           Core: handlers, validators
+                 ├──► AddBookingApplication    Application: handlers, validators
                  └──► AddBookingInfra          Infra, step 2: its own services (AddBookingDatabase, other adapters)
 ```
 

@@ -35,7 +35,8 @@
     <Project Path="api/src/Modules/Identity/Identity.Infra/Identity.Infra.csproj" />
   </Folder>
   <Folder Name="/2. Modules/Booking/">
-    <Project Path="api/src/Modules/Booking/Booking.Core/Booking.Core.csproj" />
+    <Project Path="api/src/Modules/Booking/Booking.Application/Booking.Application.csproj" />
+    <Project Path="api/src/Modules/Booking/Booking.Domain/Booking.Domain.csproj" />
     <Project Path="api/src/Modules/Booking/Booking.Infra/Booking.Infra.csproj" />
   </Folder>
   <Folder Name="/2. Modules/Operations/">

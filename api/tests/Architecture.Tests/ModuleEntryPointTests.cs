@@ -89,7 +89,7 @@ public sealed class ModuleEntryPointTests
             extension.Configure(options);
         }
 
-        Assert.Contains(Codebase.Module(module).Core, options.Assemblies);
+        Assert.Contains(Codebase.Module(module).Application, options.Assemblies);
     }
 
     // "Its Core registers them in Add<Module>Core": the validation middleware runs only the validators
@@ -108,15 +108,16 @@ public sealed class ModuleEntryPointTests
     }
 
     // "One registration per project": Add<Module>Module registers nothing itself, only what Core's
-    // Add<Module>Core and Infra's Add<Module>Infra do. A project with nothing to register has neither.
+    // Add<Module>Core (a split module's Add<Module>Application) and Infra's Add<Module>Infra do. A project with nothing to
+    // register has neither.
     [Theory]
     [MemberData(nameof(Modules))]
     public void Add_Module_registers_only_what_each_project_registers(string module)
     {
         var builder = CreateBuilder();
-        var (core, infra) = (Codebase.Module(module).Core, Codebase.Module(module).Infra);
+        var (core, infra) = (Codebase.Module(module), Codebase.Module(module).Infra);
 
-        Register(core.GetType($"Csiusa.{module}.Core.{module}Core")?.GetMethod($"Add{module}Core"));
+        Register(core.Application.GetType(core.RegistrationClassFullName)?.GetMethod($"Add{core.RegistrationClass}"));
         Register(infra.GetType($"Csiusa.{module}.Infra.{module}Infra")?.GetMethod($"Add{module}Infra"));
 
         Assert.Equal(

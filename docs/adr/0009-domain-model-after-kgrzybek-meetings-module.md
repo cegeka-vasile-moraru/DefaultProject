@@ -18,5 +18,5 @@ A module's domain model follows the Meetings module of [kgrzybek/modular-monolit
 ## Consequences
 
 - `BusinessRule.Check` runs every rule and returns all the broken ones, so a client gets one 400 listing each failed rule, not only the first.
-- The plural folder is the aggregate boundary, and keeps the namespace from equalling the root's name (`Csiusa.Booking.Core.Bookings.Booking`).
+- The plural folder is the aggregate boundary, and keeps the namespace from equalling the root's name (`Csiusa.Booking.Domain.Bookings.Booking`).
 - Checked by `DomainStructureTests` (the aggregate folder, `Rules/` and the shape of a rule), `CoreTests` (no layer folders), `ExpectedFailureTests` and `DependencyTests` in `api/tests/Architecture.Tests`.

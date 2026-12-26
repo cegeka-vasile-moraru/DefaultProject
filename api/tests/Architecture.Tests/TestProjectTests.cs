@@ -4,7 +4,7 @@ namespace Csiusa.Architecture.Tests;
 
 // The test projects:
 //   api/tests/
-//   ├── Booking.Tests/        unit tests of Booking.Core: no database, no Docker
+//   ├── Booking.Tests/        unit tests of the module's Core (Domain and Application): no database, no Docker
 //   │   ├── Bookings/         one folder per feature, as in Core: business rules, through the aggregate root
 //   │   │                     (Booking.Confirm), and handlers called directly, with in-memory fakes
 //   │   └── BookingTestData.cs  the fixed Now, valid ids and a valid command to vary
@@ -40,7 +40,7 @@ public sealed partial class TestProjectTests
             .ToList();
 
         var wrong = moduleTests
-            .Where(found => !found.Project!.ProjectReferences.SequenceEqual([$"{found.module.Name}.Core"])
+            .Where(found => !found.Project!.ProjectReferences.SequenceEqual(found.module.CoreProjects)
                 || found.Project.Packages.Any(IsHostOrDatabasePackage))
             .Select(found => $"{found.Project!.RelativePath}: "
                 + string.Join(", ", found.Project.ProjectReferences.Concat(found.Project.Packages)));

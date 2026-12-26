@@ -1,4 +1,5 @@
-using Csiusa.Booking.Core.Bookings;
+using Csiusa.Booking.Application.Bookings;
+using Csiusa.Booking.Domain.Bookings;
 
 namespace Csiusa.Booking.Tests.Bookings;
 

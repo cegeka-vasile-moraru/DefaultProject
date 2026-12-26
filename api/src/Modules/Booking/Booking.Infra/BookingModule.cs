@@ -1,4 +1,4 @@
-using Csiusa.Booking.Core;
+using Csiusa.Booking.Application;
 using Csiusa.Booking.Infra.Api;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Hosting;
@@ -9,7 +9,7 @@ public static class BookingModule
 {
     public static IHostApplicationBuilder AddBookingModule(this IHostApplicationBuilder builder)
     {
-        builder.Services.AddBookingCore();
+        builder.Services.AddBookingApplication();
         builder.Services.AddBookingInfra(builder.Configuration);
         return builder;
     }

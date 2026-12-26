@@ -18,7 +18,7 @@ public sealed class DependencyTests
     [Theory]
     [MemberData(nameof(Modules))]
     public void Infra_references_its_own_Core(string module) =>
-        Assert.Contains($"{module}.Core", Codebase.Project($"{module}.Infra").ProjectReferences);
+        Assert.Contains(Codebase.Module(module).ApplicationProject, Codebase.Project($"{module}.Infra").ProjectReferences);
 
     // "A Core that publishes or handles integration events references BuildingBlocks/IntegrationEvents"; a Core
     // with a domain model references BuildingBlocks/DomainModel; one that needs the time, BuildingBlocks/Time.
@@ -27,23 +27,41 @@ public sealed class DependencyTests
     [Theory]
     [MemberData(nameof(Modules))]
     public void Core_references_no_project_but_DomainModel_IntegrationEvents_and_Time(string module) =>
-        Assert.All(Codebase.Project($"{module}.Core").ProjectReferences, reference => Assert.Contains(reference, CoreProjectReferences));
+        Assert.All(Codebase.Module(module).CoreProjects, project =>
+            Assert.Empty(Codebase.Project(project).ProjectReferences
+                .Except([.. CoreProjectReferences, .. DomainOfItsOwn(module, project)], StringComparer.Ordinal)));
+
+    // The domain neither uses the use cases nor knows of messages, input validation or the clock.
+    [Fact]
+    public void The_Domain_of_a_split_module_references_nothing_but_DomainModel_and_ErrorOr()
+    {
+        var split = Codebase.Modules.Where(module => module.IsSplit).ToList();
+
+        Assert.NotEmpty(split);
+        Assert.All(split, module =>
+        {
+            var domain = Codebase.Project(module.DomainProject);
+            Assert.Equal(["DomainModel"], domain.ProjectReferences);
+            Assert.Equal(["ErrorOr"], domain.Packages);
+        });
+    }
 
     [Theory]
     [MemberData(nameof(Modules))]
     public void Core_references_no_package_but_Wolverine_ErrorOr_and_FluentValidation_and_no_ASP_NET_Core(string module)
     {
-        var core = Codebase.Project($"{module}.Core");
-
-        Assert.Empty(core.Packages.Except(CorePackages, StringComparer.Ordinal));
-        Assert.Empty(core.FrameworkReferences);
+        Assert.All(Codebase.Module(module).CoreProjects.Select(Codebase.Project), core =>
+        {
+            Assert.Empty(core.Packages.Except(CorePackages, StringComparer.Ordinal));
+            Assert.Empty(core.FrameworkReferences);
+        });
     }
 
     [Theory]
     [MemberData(nameof(Modules))]
     public void Core_code_uses_no_EF_Core_ASP_NET_Core_Npgsql_Mapperly_Http_or_Database(string module)
     {
-        var used = Codebase.Module(module).Core.GetReferencedAssemblies()
+        var used = Codebase.Module(module).CoreAssemblies.SelectMany(assembly => assembly.GetReferencedAssemblies())
             .Select(assembly => assembly.Name ?? "")
             .Where(name => TechnicalAssemblies.Any(technical => name.StartsWith(technical, StringComparison.Ordinal)));
 
@@ -55,7 +73,7 @@ public sealed class DependencyTests
     public void No_module_project_references_another_module_but_an_Infra_its_Contracts()
     {
         var crossings = Codebase.Modules.SelectMany(module =>
-            new[] { $"{module.Name}.Core", $"{module.Name}.Infra" }.SelectMany(project => Codebase.Project(project)
+            module.CoreProjects.Append($"{module.Name}.Infra").SelectMany(project => Codebase.Project(project)
                 .ProjectReferences
                 .Where(reference => IsInAnotherModule(reference, module) && !IsContractsUsedByInfra(reference, project))
                 .Select(reference => $"{project} -> {reference}")));
@@ -87,7 +105,7 @@ public sealed class DependencyTests
     public void No_module_s_code_uses_another_module_but_an_Infra_its_Contracts()
     {
         var crossings = Codebase.Modules.SelectMany(module =>
-            new[] { module.Core, module.Infra }.SelectMany(assembly => assembly.GetReferencedAssemblies()
+            module.CoreAssemblies.Append(module.Infra).SelectMany(assembly => assembly.GetReferencedAssemblies()
                 .Where(reference => IsInAnotherModule(reference.Name ?? "", module)
                     && !IsContractsUsedByInfra(reference.Name ?? "", assembly.GetName().Name ?? ""))
                 .Select(reference => $"{assembly.GetName().Name} -> {reference.Name}")));
@@ -109,7 +127,7 @@ public sealed class DependencyTests
     [Fact]
     public void The_API_host_s_code_uses_no_module_s_Core()
     {
-        var cores = Codebase.Modules.Select(module => module.Core.GetName().Name);
+        var cores = Codebase.Modules.SelectMany(module => module.CoreAssemblies).Select(core => core.GetName().Name);
         var used = Codebase.Host.GetReferencedAssemblies().Select(assembly => assembly.Name).Intersect(cores);
 
         Assert.Empty(used);
@@ -194,10 +212,13 @@ public sealed class DependencyTests
         Assert.Empty(misused);
     }
 
+    private static IEnumerable<string> DomainOfItsOwn(string module, string project) =>
+        Codebase.Module(module) is { IsSplit: true } split && project == split.ApplicationProject ? [split.DomainProject] : [];
+
     private static bool IsContractsUsedByInfra(string reference, string user) =>
         reference.EndsWith(".Contracts", StringComparison.Ordinal) && user.EndsWith(".Infra", StringComparison.Ordinal);
 
-    // Projects are named <Module>.Core and <Module>.Infra; their assemblies Csiusa.<Module>.Core and Csiusa.<Module>.Infra.
+    // Projects are named <Module>.<Part>; their assemblies Csiusa.<Module>.<Part>.
     private static bool IsInAnotherModule(string name, AppModule module) =>
         Codebase.Modules.Any(other => other.Name != module.Name
             && (name.StartsWith($"{other.Name}.", StringComparison.Ordinal)

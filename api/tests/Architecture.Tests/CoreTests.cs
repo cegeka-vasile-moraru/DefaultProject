@@ -11,7 +11,8 @@ namespace Csiusa.Architecture.Tests;
 // Core is a simple vertical slice: one folder per feature, holding everything the feature needs. Its only subfolder is
 // Rules/, for the business rules. Folders for technical layers (Domain/, Application/, Handlers/, Validators/) are
 // forbidden, at the root and inside a feature. A module that outgrows this, with several features and a complex entity,
-// splits Core into the projects <Module>.Domain and <Module>.Application.
+// splits Core into the projects <Module>.Domain and <Module>.Application, as Booking did. Both keep a folder per feature,
+// and every rule here holds for the two together: use cases in Application, the aggregate and its Rules/ in Domain.
 // A use case is one file: the command or query, its validator and its handler. DomainStructureTests cover the
 // aggregate; the README's "Inside a module" draws the folders.
 public sealed class CoreTests
@@ -20,13 +21,13 @@ public sealed class CoreTests
 
     [Theory]
     [MemberData(nameof(Modules))]
-    public void Core_keeps_everything_but_its_Core_class_in_a_folder_per_feature_with_only_Rules_inside(string module)
+    public void Core_keeps_everything_but_its_registration_in_a_folder_per_feature_with_only_Rules_inside(string module)
     {
         var core = Codebase.Module(module);
         var elsewhere = core.CoreTypes
             .Where(type => !type.IsInAFeatureFolder(core)
                 && !(type.IsInARulesFolder(core) && typeof(IBusinessRule).IsAssignableFrom(type))
-                && type.FullName != $"{core.CoreNamespace}.{module}Core")
+                && type.FullName != core.RegistrationClassFullName)
             .Select(type => type.FullName);
 
         Assert.Empty(elsewhere);
@@ -42,7 +43,8 @@ public sealed class CoreTests
             .ToList();
 
         var wrong = handlers
-            .Where(found => !found.handler.IsInAFeatureFolder(found.module)
+            .Where(found => found.handler.Assembly != found.module.Application
+                || !found.handler.IsInAFeatureFolder(found.module)
                 || !found.handler.IsStaticClass()
                 || !found.handler.GetMethods(BindingFlags.Public | BindingFlags.Static).Any(method => method.Name == "Handle"))
             .Select(found => found.handler.FullName);
@@ -130,7 +132,7 @@ public sealed class CoreTests
 
         var misplaced = repositories
             .Where(found => found.type.IsInterface
-                ? found.module.Core.GetType($"{found.type.Namespace}.{found.type.Name[1..^"Repository".Length]}") is null
+                ? found.module.Domain.GetType($"{found.type.Namespace}.{found.type.Name[1..^"Repository".Length]}") is null
                     || !found.type.IsInAFeatureFolder(found.module)
                 : found.type.Namespace != $"{found.module.InfraNamespace}.DAL")
             .Select(found => found.type.FullName);

@@ -1,10 +1,11 @@
+using Csiusa.Booking.Domain.Bookings;
 using Csiusa.IntegrationEvents.Booking;
 using Csiusa.Time;
 using ErrorOr;
 using FluentValidation;
 using Wolverine.Attributes;
 
-namespace Csiusa.Booking.Core.Bookings;
+namespace Csiusa.Booking.Application.Bookings;
 
 // [Audit]: Wolverine adds the booking id to its log lines and its span for this command.
 public sealed record ConfirmBooking(
@@ -44,7 +45,7 @@ public static class ConfirmBookingHandler
     {
         using var activity = BookingTelemetry.StartConfirming(command);
 
-        var confirmed = Booking.Confirm(command.BookingId, command.CustomerId,
+        var confirmed = Domain.Bookings.Booking.Confirm(command.BookingId, command.CustomerId,
             command.SpecialistId, command.ServiceId, command.StartsAt, command.EndsAt, new DateTimeOffset(clock.UtcNow));
 
         if (confirmed.IsError)

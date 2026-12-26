@@ -1,4 +1,4 @@
-using Csiusa.Booking.Core.Bookings;
+using Csiusa.Booking.Domain.Bookings;
 using Csiusa.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
