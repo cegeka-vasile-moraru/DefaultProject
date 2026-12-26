@@ -19,19 +19,16 @@ internal static class Authentication
             {
                 options.Authority = $"https://{auth0.Value.Domain}/";
                 options.Audience = auth0.Value.Audience;
-                // Keeps "sub" as "sub", not a long XML name.
                 options.MapInboundClaims = false;
                 options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
             });
 
-        // Every endpoint asks for a signed-in user unless it says AllowAnonymous, so a new one is never open by mistake.
+        // Every endpoint asks for a signed-in user
         builder.Services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder()
             .RequireAssertion(context => context.User.Identity is { IsAuthenticated: true } || IsNoEndpointOfOurs(context.Resource))
             .Build());
     }
 
-    // The fallback policy also covers an address nobody mapped, and routing's own 405 and 415 answers. Without this they
-    // would all be a 401, which sends whoever mistyped an address looking for a sign-in problem.
     private static bool IsNoEndpointOfOurs(object? resource) =>
         resource is HttpContext context && context.GetEndpoint() is not RouteEndpoint;
 }

@@ -46,8 +46,6 @@ internal static class ClientRateLimiting
     }
 }
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Created by the configuration binder.")]
 internal sealed class ClientRateLimits
 {
     public const string Section = "RateLimiting";
