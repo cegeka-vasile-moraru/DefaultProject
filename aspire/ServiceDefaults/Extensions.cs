@@ -51,7 +51,10 @@ public static class Extensions
                 .AddSource(Sources)
                 .AddProcessor(new BackgroundDatabaseSpanFilter())
                 .AddAspNetCoreInstrumentation(options =>
-                    options.Filter = context => !context.Request.Path.Equals(AlivenessEndpointPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    options.Filter = context => !context.Request.Path.Equals(AlivenessEndpointPath, StringComparison.OrdinalIgnoreCase);
+                    options.EnrichWithHttpResponse = CatchAllSpanName.Replace;
+                })
                 .AddHttpClientInstrumentation());
 
         AddOpenTelemetryExporters(builder);
