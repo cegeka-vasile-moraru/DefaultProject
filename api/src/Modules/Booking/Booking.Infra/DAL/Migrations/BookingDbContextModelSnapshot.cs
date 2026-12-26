@@ -117,6 +117,14 @@ namespace Csiusa.Booking.Infra.DAL.Migrations
                                 .HasColumnType("text")
                                 .HasColumnName("PrimaryColor");
 
+                            b1.Property<bool>("ShowsServices")
+                                .HasColumnType("boolean")
+                                .HasColumnName("ShowsServices");
+
+                            b1.Property<bool>("ShowsSpecialists")
+                                .HasColumnType("boolean")
+                                .HasColumnName("ShowsSpecialists");
+
                             b1.Property<string>("Website")
                                 .HasColumnType("text")
                                 .HasColumnName("Website");

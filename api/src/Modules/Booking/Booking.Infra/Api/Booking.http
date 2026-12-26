@@ -32,6 +32,7 @@ GET {{baseUrl}}/organizations
 GET {{baseUrl}}/organizations/{{organizationId}}
 
 ### Change it: 204. A field left out is emptied; "isActive": false takes it off the list.
+### "showsServices" and "showsSpecialists" are true when left out: false makes the booking pages choose for the Customer.
 ### With Bookings still to come that is a 409 that lists them, until it is repeated with "cancelBookings": true.
 PUT {{baseUrl}}/organizations/{{organizationId}}/manage
 Authorization: Bearer {{accessToken}}
@@ -39,7 +40,9 @@ Content-Type: application/json
 
 {
   "name": "Salon Ana-Maria",
-  "isActive": true
+  "isActive": true,
+  "showsServices": true,
+  "showsSpecialists": true
 }
 
 ### Delete it, for good: 204. Without cancelBookings a 409 that lists the Bookings still to come, if there are any.

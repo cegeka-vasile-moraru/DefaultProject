@@ -8,7 +8,7 @@ namespace Csiusa.Api.Tests;
 public sealed class OrganizationTests(ApiFactory factory) : ApiTest(factory)
 {
     private static readonly CreateOrganizationRequest Salon = new("Salon Ana", "https://ana.example/logo.svg", "#AA3355", "#ffffff",
-        "Str. Pușkin 1, Chișinău", "+373 22 000 000", "salon@ana.example", "https://ana.example");
+        "Str. Pușkin 1, Chișinău", "+373 22 000 000", "salon@ana.example", "https://ana.example", ShowsServices: false);
 
     [Fact]
     public async Task A_created_organization_is_public_with_its_whole_profile()
@@ -19,7 +19,8 @@ public sealed class OrganizationTests(ApiFactory factory) : ApiTest(factory)
         var organization = await visitor.GetFromJsonAsync<OrganizationResponse>($"/organizations/{id}");
 
         Assert.Equal(new OrganizationResponse(id, Salon.Name, Salon.LogoLink, Salon.PrimaryColor, Salon.AccentColor,
-            Salon.Address, Salon.Phone, Salon.Email, Salon.Website, IsActive: true), organization);
+            Salon.Address, Salon.Phone, Salon.Email, Salon.Website, ShowsServices: false, ShowsSpecialists: true,
+            IsActive: true), organization);
         Assert.Equal([organization!], await ListAsync(visitor));
     }
 

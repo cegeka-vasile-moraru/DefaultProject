@@ -66,6 +66,13 @@ public sealed class Booking : AggregateRoot
         return booking;
     }
 
+    // In a confirmed WorkWeek of an Organization that does not show its Specialists: whoever is free.
+    public static ErrorOr<Booking> ConfirmWithAnyone(Guid id, Guid customerId, Service service,
+        IReadOnlyCollection<Specialist> specialists, DateTimeOffset startsAt, WeekSchedule schedule, DateTimeOffset now) =>
+        schedule.FindFree(specialists, service.Id, service.TimeSlotFrom(startsAt)) is { } free
+            ? Confirm(id, customerId, service, free, startsAt, schedule, now)
+            : BookingErrors.NobodyFree;
+
     // In a WorkWeek that is not confirmed yet: holds whoever is free.
     public static ErrorOr<Booking> Request(Guid id, Guid customerId, Service service, IReadOnlyCollection<Specialist> specialists,
         DateTimeOffset startsAt, WeekSchedule schedule, DateTimeOffset now)

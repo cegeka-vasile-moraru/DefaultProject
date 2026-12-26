@@ -102,6 +102,19 @@ public sealed class BookSpecialistTests(ApiFactory factory) : ApiTest(factory)
     }
 
     [Fact]
+    public async Task An_organization_that_hides_its_specialists_is_booked_with_whoever_is_free()
+    {
+        var client = Factory.CreateClient();
+        var salon = await Salon.OpenAsync(client);
+        await client.PutAsJsonAsync(salon.Manage, new UpdateOrganizationRequest("Salon Ana", IsActive: true, ShowsSpecialists: false));
+
+        var booking = await salon.BookAsync(client, salon.NewRequest());
+
+        Assert.Equal(("Confirmed", salon.Ana), (booking.Status, booking.SpecialistId!.Value));
+        await (await client.PostAsJsonAsync(salon.Bookings, salon.NewRequest())).AssertConflictAsync("Booking.NobodyFree");
+    }
+
+    [Fact]
     public async Task What_is_inactive_or_elsewhere_cannot_be_booked()
     {
         var client = Factory.CreateClient();

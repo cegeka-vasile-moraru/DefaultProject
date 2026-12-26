@@ -10,4 +10,6 @@ public sealed record OrganizationResponse(
     string? Phone,
     string? Email,
     string? Website,
+    bool ShowsServices,
+    bool ShowsSpecialists,
     bool IsActive);

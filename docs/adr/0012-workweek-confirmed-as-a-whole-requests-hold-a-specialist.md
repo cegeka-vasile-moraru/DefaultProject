@@ -10,7 +10,7 @@ Organization, Service, Specialist, WorkWeek and Booking are separate aggregates 
 
 - **Each Specialist's week confirmed separately**: a week could then be half confirmed, and whether a Customer must choose a Specialist would depend on who had confirmed so far.
 - **A request that holds nobody**: simpler, but any number of Customers could request the same time, and most would be declined later.
-- **Choosing a Specialist for the Customer in a confirmed WorkWeek**: rejected. The hours are known by then, so the Customer chooses.
+- **Choosing a Specialist for the Customer in a confirmed WorkWeek**: not the rule. The hours are known by then, so the Customer chooses. Since then an Organization can decide not to show its Specialists: there the Customer never chooses one, and a Booking in a confirmed WorkWeek is Confirmed with whoever is free and has the fewest Bookings that week.
 - **Specialist and their Bookings as one aggregate**: would guard the overlap without a lock on the WorkWeek, but loads and saves every Booking of the Specialist to add one, and moving a Booking between Specialists would change two aggregates anyway.
 - **Only a database constraint against overlaps**: it is there as a safety net, but it fails at commit, which is a 500 (ADR-0005), so the use case checks first.
 

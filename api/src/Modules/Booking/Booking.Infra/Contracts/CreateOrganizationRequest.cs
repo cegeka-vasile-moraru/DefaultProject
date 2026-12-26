@@ -8,4 +8,6 @@ public sealed record CreateOrganizationRequest(
     string? Address = null,
     string? Phone = null,
     string? Email = null,
-    string? Website = null);
+    string? Website = null,
+    bool ShowsServices = true,
+    bool ShowsSpecialists = true);

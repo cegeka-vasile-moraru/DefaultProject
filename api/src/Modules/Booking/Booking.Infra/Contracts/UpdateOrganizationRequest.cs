@@ -10,4 +10,6 @@ public sealed record UpdateOrganizationRequest(
     string? Phone = null,
     string? Email = null,
     string? Website = null,
+    bool ShowsServices = true,
+    bool ShowsSpecialists = true,
     bool CancelBookings = false);

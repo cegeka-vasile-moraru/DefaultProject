@@ -11,7 +11,8 @@ using Wolverine.Attributes;
 
 namespace Csiusa.Booking.Application.Bookings;
 
-// Books in a WorkWeek that is not confirmed yet, without choosing a Specialist (ADR-0012).
+// Books without choosing a Specialist (ADR-0012): in a WorkWeek that is not confirmed yet, and in a confirmed one only at an
+// Organization that does not show its Specialists.
 public sealed record RequestBooking(
     Guid OrganizationId,
     [property: Audit] Guid BookingId,
@@ -33,8 +34,8 @@ public sealed class RequestBookingValidator : AbstractValidator<RequestBooking>
 public static class RequestBookingHandler
 {
     public static async Task<(ErrorOr<Created> Result, OutgoingMessages Messages)> Handle(RequestBooking command,
-        WeekLoader weeks, ActiveServices activeServices, ISpecialistRepository specialists, IBookingRepository bookings,
-        BookingAnnouncer announcer, IDateTimeProvider clock, CancellationToken cancellationToken)
+        IOrganizationRepository organizations, WeekLoader weeks, ActiveServices activeServices, ISpecialistRepository specialists,
+        IBookingRepository bookings, BookingAnnouncer announcer, IDateTimeProvider clock, CancellationToken cancellationToken)
     {
         using var activity = BookingTelemetry.StartRequesting(command.BookingId);
 
@@ -47,6 +48,12 @@ public static class RequestBookingHandler
 
         var booking = requested.Value;
         bookings.Add(booking);
+        if (booking.Status == BookingStatus.Confirmed)
+        {
+            BookingTelemetry.RecordConfirmed(activity);
+            return (Result.Created, await announcer.ConfirmedAsync([booking], cancellationToken));
+        }
+
         BookingTelemetry.RecordRequested(activity);
 
         var messages = await announcer.RequestedAsync(booking, cancellationToken);
@@ -75,13 +82,17 @@ public static class RequestBookingHandler
                 return service.Errors;
             }
 
-            if (week.WorkWeek.IsConfirmed)
+            var everyone = await specialists.ListAsync(command.OrganizationId, cancellationToken);
+            if (!week.WorkWeek.IsConfirmed)
             {
-                return BookingErrors.SpecialistRequired;
+                return Domain.Bookings.Booking.Request(command.BookingId, command.CustomerId, service.Value, everyone,
+                    command.StartsAt, week.Schedule, now);
             }
 
-            return Domain.Bookings.Booking.Request(command.BookingId, command.CustomerId, service.Value,
-                await specialists.ListAsync(command.OrganizationId, cancellationToken), command.StartsAt, week.Schedule, now);
+            return await organizations.FindAsync(command.OrganizationId, cancellationToken) is { Profile.ShowsSpecialists: false }
+                ? Domain.Bookings.Booking.ConfirmWithAnyone(command.BookingId, command.CustomerId, service.Value, everyone,
+                    command.StartsAt, week.Schedule, now)
+                : BookingErrors.SpecialistRequired;
         }
     }
 }
