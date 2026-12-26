@@ -16,6 +16,7 @@ internal static class OrganizationEndpoints
     {
         var group = app.MapGroup("/organizations").WithTags("Organizations");
 
+        // For the Manage page, never for a Customer: Organizations can be competitors. Only for a role once there are roles.
         group.MapGet("/", async (IOrganizationRepository organizations, CancellationToken ct) =>
             Results.Ok((await organizations.ListActiveAsync(ct)).Select(organization => organization.ToResponse())))
             .AllowAnonymous();

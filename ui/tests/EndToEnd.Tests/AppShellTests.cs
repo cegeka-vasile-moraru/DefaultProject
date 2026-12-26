@@ -4,12 +4,12 @@ using static Microsoft.Playwright.Assertions;
 namespace Csiusa.EndToEnd.Tests;
 
 // What the Angular app does today, through a real browser: it starts by loading its runtime config
-// from the BFF, then routes, and the home page lists what the API answers.
+// from the BFF, then routes, and a page shows what the API answers.
 [Collection(WebStackCollection.Name)]
 public sealed class AppShellTests(WebStack stack)
 {
     [Fact]
-    public async Task The_app_starts_with_its_runtime_config_from_the_BFF_and_shows_the_organizations()
+    public async Task The_app_starts_with_its_runtime_config_from_the_BFF_and_tells_a_new_visitor_how_to_book()
     {
         await using var context = await NewContextAsync();
         var page = await context.NewPageAsync();
@@ -23,10 +23,20 @@ public sealed class AppShellTests(WebStack stack)
         Assert.Equal("/api", body!.Value.GetProperty("apiBasePath").GetString());
 
         await Expect(page).ToHaveTitleAsync("Booking");
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Where do you want to book?" })).ToBeVisibleAsync();
-        // The database of a test run starts empty, and adding one needs a signed-in user.
-        await Expect(page.GetByText("There are no organizations yet.")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Book an appointment" })).ToBeVisibleAsync();
         Assert.Empty(consoleErrors);
+    }
+
+    // The database of a test run starts empty, and adding an organization needs a signed-in user.
+    [Fact]
+    public async Task An_organization_the_API_does_not_have_is_said_not_to_exist()
+    {
+        await using var context = await NewContextAsync();
+        var page = await context.NewPageAsync();
+
+        await page.GotoAsync($"/organizations/{Guid.NewGuid()}");
+
+        await Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("This does not exist, or not any more.");
     }
 
     [Fact]
@@ -44,7 +54,7 @@ public sealed class AppShellTests(WebStack stack)
         await page.GetByRole(AriaRole.Link, new() { Name = "Go to Home" }).ClickAsync();
 
         await Expect(page).ToHaveURLAsync(new Uri(stack.WebUrl, "/").ToString());
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Where do you want to book?" })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Book an appointment" })).ToBeVisibleAsync();
         Assert.Empty(consoleErrors);
     }
 

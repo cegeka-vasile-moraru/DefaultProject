@@ -66,8 +66,7 @@ import { Notices } from '../../shared/components/notices';
           </section>
         } @empty {
           <p>
-            You have no bookings yet.
-            <a class="text-primary underline" routerLink="/">Find an organization</a>
+            You have no bookings yet. <a class="text-primary underline" routerLink="/">Book one</a>
           </p>
         }
       } @else {

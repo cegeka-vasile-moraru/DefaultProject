@@ -2,9 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { addWeeks, daysOf, today, weekOf } from '../../core/dates';
+import { HomeOrganization } from '../../core/home-organization';
 import { SessionService } from '../../core/session';
 import Organization from './organization';
 
@@ -16,7 +17,7 @@ describe('Organization', () => {
   let backend: HttpTestingController;
   let page: HTMLElement;
 
-  async function open(query: Record<string, string>, signedIn = true): Promise<void> {
+  async function navigate(query: Record<string, string>, signedIn = true): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -36,9 +37,13 @@ describe('Organization', () => {
     });
     backend = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create(
-      `/organizations/o1?${new URLSearchParams({ week, serviceId: 's1', ...query })}`,
+      `/organizations/o1?${new URLSearchParams({ week, ...query })}`,
     );
     page = harness.routeNativeElement!;
+  }
+
+  async function open(query: Record<string, string>, signedIn = true): Promise<void> {
+    await navigate({ serviceId: 's1', ...query }, signedIn);
     await answer('/organizations/o1', { id: 'o1', name: 'Salon Ana', isActive: true });
     await answer('/organizations/o1/services', [
       { id: 's1', name: 'Haircut', price: 250, currency: 'MDL', durationMinutes: 30 },
@@ -59,6 +64,7 @@ describe('Organization', () => {
   const button = (name: string) =>
     [...page.querySelectorAll('button')].find((item) => item.textContent.trim() === name);
 
+  beforeEach(() => localStorage.clear());
   afterEach(() => backend.verify());
 
   it('books the chosen specialist in a confirmed week', async () => {
@@ -101,6 +107,65 @@ describe('Organization', () => {
 
     expect(page.querySelector('[role=alert]')?.textContent).toContain('not free any more');
     expect(button('Book')).toBeUndefined();
+  });
+
+  it('opens on the times of a default service', async () => {
+    await navigate({});
+    await answer('/organizations/o1', { id: 'o1', name: 'Salon Ana', isActive: true });
+    await answer('/organizations/o1/services', [
+      { id: 's2', name: 'Colouring', price: 900, currency: 'MDL', durationMinutes: 90 },
+      {
+        id: 's1',
+        name: 'Haircut',
+        price: 250,
+        currency: 'MDL',
+        durationMinutes: 30,
+        isDefault: true,
+      },
+    ]);
+    await answer('/organizations/o1/specialists', []);
+    await answer(freeTimes, { week, isConfirmed: false, times: [startsAt] });
+
+    button('10:00')!.click();
+    await settle();
+
+    expect(TestBed.inject(Router).url).toContain('serviceId=s1');
+    button('Send request')!.click();
+    const { body } = backend.expectOne('/organizations/o1/bookings').request;
+    expect(body).toMatchObject({ serviceId: 's1', startsAt });
+  });
+
+  it('becomes the home of this browser', async () => {
+    await open({});
+    await answer(freeTimes, { week, isConfirmed: false, times: [] });
+
+    expect(TestBed.inject(HomeOrganization).id()).toBe('o1');
+  });
+
+  it('is no longer the home once it takes no bookings', async () => {
+    localStorage.setItem('booking.homeOrganizationId', 'o1');
+    await navigate({});
+    await answer('/organizations/o1', { id: 'o1', name: 'Salon Ana', isActive: false });
+    await answer('/organizations/o1/services', []);
+    await answer('/organizations/o1/specialists', []);
+
+    expect(TestBed.inject(HomeOrganization).id()).toBeNull();
+  });
+
+  it('is no longer the home once it does not exist, which leaves another one alone', async () => {
+    localStorage.setItem('booking.homeOrganizationId', 'o1');
+    await navigate({});
+    const gone = { status: 404, statusText: 'Not Found' };
+    for (const url of ['', '/services', '/specialists']) {
+      backend.expectOne(`/organizations/o1${url}`).flush({}, gone);
+    }
+    await settle();
+
+    const home = TestBed.inject(HomeOrganization);
+    expect(home.id()).toBeNull();
+    home.remember('o2');
+    home.forget('o1');
+    expect(home.id()).toBe('o2');
   });
 
   it('asks a visitor to sign in first', async () => {

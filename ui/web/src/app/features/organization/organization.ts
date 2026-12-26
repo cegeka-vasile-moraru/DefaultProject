@@ -1,5 +1,5 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { Api } from '../../core/api';
@@ -10,6 +10,7 @@ import {
   Specialist,
 } from '../../core/booking-models';
 import { addWeeks, dateOf, longDay, timeOf, today, weekFrom, weekOf } from '../../core/dates';
+import { HomeOrganization } from '../../core/home-organization';
 import { money } from '../../core/money';
 import { SessionService } from '../../core/session';
 import { LoadState } from '../../shared/components/load-state';
@@ -76,7 +77,7 @@ interface Choice {
                   <app-choice-button
                     [label]="item.name"
                     [detail]="item.durationMinutes + ' min, ' + money(item)"
-                    [chosen]="item.id === serviceId()"
+                    [chosen]="item.id === service()?.id"
                     (choose)="choose({ serviceId: item.id, specialistId: null, startsAt: null })"
                   />
                 } @empty {
@@ -199,16 +200,19 @@ export default class Organization {
     this.api.url(`${this.path()}/specialists`),
   );
 
-  protected readonly service = computed(() =>
-    this.services.hasValue()
-      ? this.services.value().find((service) => service.id === this.serviceId())
-      : undefined,
-  );
+  // Until one is chosen, a Default Service, so the page opens on a week with its times: it can be booked in every week.
+  protected readonly service = computed(() => {
+    const services = this.services.hasValue() ? this.services.value() : [];
+    const chosen = this.serviceId();
+    return chosen
+      ? services.find((service) => service.id === chosen)
+      : (services.find((service) => service.isDefault) ?? services.at(0));
+  });
   protected readonly performers = computed(() =>
     this.specialists.hasValue()
       ? this.specialists
           .value()
-          .filter((specialist) => specialist.serviceIds.includes(this.serviceId() ?? ''))
+          .filter((specialist) => specialist.serviceIds.includes(this.service()?.id ?? ''))
       : [],
   );
   private readonly specialist = computed(() =>
@@ -259,9 +263,20 @@ export default class Organization {
 
   protected readonly sending = signal(false);
 
+  constructor() {
+    const home = inject(HomeOrganization);
+    effect(() => {
+      if (this.organization.hasValue() && this.organization.value().isActive) {
+        home.remember(this.organizationId());
+      } else if (this.organization.hasValue() || this.organization.statusCode() === 404) {
+        home.forget(this.organizationId());
+      }
+    });
+  }
+
   protected choose(choice: Choice): void {
     void this.router.navigate([], {
-      queryParams: choice,
+      queryParams: { serviceId: this.service()?.id, ...choice },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -273,7 +288,7 @@ export default class Organization {
     try {
       await this.api.post(`${this.path()}/bookings`, {
         bookingId: crypto.randomUUID(),
-        serviceId: this.serviceId(),
+        serviceId: this.service()?.id,
         specialistId: isRequest ? null : this.specialistId(),
         startsAt: this.startsAt(),
       });

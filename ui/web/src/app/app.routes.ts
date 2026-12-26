@@ -1,10 +1,18 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
+import { HomeOrganization } from './core/home-organization';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
     title: 'Booking',
+    canActivate: [
+      () => {
+        const id = inject(HomeOrganization).id();
+        return id ? inject(Router).createUrlTree(['/organizations', id]) : true;
+      },
+    ],
     loadComponent: () => import('./features/home/home'),
   },
   {
