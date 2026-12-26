@@ -86,7 +86,8 @@ public sealed partial class InfraTests
     }
 
     // "Api/<Module>.http, beside the endpoints: a request for every endpoint." Endpoints are read from the source: each
-    // Map<Verb> route under the MapGroup before it, a {parameter} standing for any one path segment.
+    // Map<Verb> route under the MapGroup before it, a {parameter} standing for any one path segment. Booking's
+    // MapManageGroup (ManageRoutes) puts its own prefix in front.
     [Fact]
     public void Every_endpoint_has_a_request_in_its_module_s_http_file()
     {
@@ -117,9 +118,9 @@ public sealed partial class InfraTests
             foreach (Match map in MapCall().Matches(File.ReadAllText(file)))
             {
                 var (kind, route) = (map.Groups["kind"].Value, map.Groups["route"].Value);
-                if (kind == "Group")
+                if (kind.EndsWith("Group", StringComparison.Ordinal))
                 {
-                    group = route;
+                    group = kind == "ManageGroup" ? "/organizations/{organizationId:guid}/manage" + route : route;
                     continue;
                 }
 
@@ -144,7 +145,7 @@ public sealed partial class InfraTests
         "^" + string.Join('/', route.Split('/')
             .Select(segment => segment.StartsWith('{') ? @"[^/]+" : Regex.Escape(segment))) + "$");
 
-    [GeneratedRegex("""\.Map(?<kind>Group|Get|Post|Put|Patch|Delete)\(\s*"(?<route>[^"]*)""")]
+    [GeneratedRegex("""\.Map(?<kind>Group|ManageGroup|Get|Post|Put|Patch|Delete)\(\s*"(?<route>[^"]*)""")]
     private static partial Regex MapCall();
 
     [GeneratedRegex(@"^(?<verb>GET|POST|PUT|PATCH|DELETE)\s+\{\{baseUrl\}\}(?<path>[^\s?#]*)", RegexOptions.Multiline)]

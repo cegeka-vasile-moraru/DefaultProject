@@ -1,6 +1,6 @@
 # Csiusa
 
-A booking system where Customers reserve a Specialist at a Workshop for a Service at a TimeSlot.
+A booking system where Customers reserve a Specialist at an Organization for a Service at a TimeSlot.
 Modeled generically enough to fit either a hair salon or an auto-mechanic shop without redesign. The
 words used here and in the code are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
@@ -82,8 +82,8 @@ once a diagram has a boundary.
 C4Context
     title System context: Csiusa booking system
 
-    Person(customer, "Customer", "Books a Specialist at a Workshop for a Service at a TimeSlot.")
-    Person(staff, "Workshop staff", "Specialists and admins of a Workshop.")
+    Person(customer, "Customer", "Books a Specialist at an Organization for a Service at a TimeSlot.")
+    Person(staff, "Organization staff", "Whoever runs an Organization.")
 
     System(csiusa, "Csiusa", "Bookings, the Notifications about them, and the accounts of everyone who signs in.")
 
@@ -92,7 +92,7 @@ C4Context
     System_Ext(newrelic, "New Relic", "Telemetry from deployed environments only (ADR-0001).")
 
     Rel(customer, csiusa, "Books, sees Bookings", "HTTPS")
-    Rel(staff, csiusa, "Manages Bookings", "HTTPS")
+    Rel(staff, csiusa, "Manages the Organization and its Bookings", "HTTPS")
     Rel(csiusa, auth0, "Signs users in", "OpenID Connect")
     Rel(csiusa, email, "Sends Notifications")
     Rel(csiusa, newrelic, "Traces, metrics, logs", "OTLP")
@@ -139,7 +139,7 @@ flowchart LR
 
     subgraph api ["API: one process"]
         direction LR
-        booking["<b>Booking module</b><br/>Booking.Domain, Booking.Application,<br/>Booking.Infra<br/>confirms Bookings, reads the caller's own"]
+        booking["<b>Booking module</b><br/>Booking.Domain, Booking.Application,<br/>Booking.Infra<br/>Organizations and their Bookings;<br/>confirms Bookings, reads the caller's own"]
         wolverine["<b>Wolverine</b><br/>mediator and message bus<br/>transaction per handler; Outbox, Inbox,<br/>durable local queues (ADR-0003)"]
         operations["<b>Operations module</b><br/>Operations.Core, Operations.Infra<br/>sends Notifications; admin tools"]
         identity["<b>Identity module</b><br/>Identity.Core, Identity.Infra,<br/>Identity.Contracts<br/>Customers and how they sign in"]
@@ -148,7 +148,7 @@ flowchart LR
     db[("<b>PostgreSQL</b><br/>identity schema<br/>booking schema<br/>wolverine schema")]
     email["<b>Email provider</b><br/>not chosen yet"]
 
-    bff -- "POST /bookings<br/>GET /bookings/{id}" --> booking
+    bff -- "/organizations/*<br/>/bookings/*" --> booking
     booking -- "ConfirmBooking<br/>returns booking.confirmed" --> wolverine
     bff -- "/operations/admin/*" --> operations
     operations -- "SimulateError<br/>returns operations.error-simulated" --> wolverine
@@ -174,8 +174,8 @@ Contracts (ADR-0004, ADR-0008).
 
 ```mermaid
 flowchart LR
-    Identity["<b>Identity</b><br/>accounts of everyone who signs in:<br/>Customers, Specialists, Workshop staff"]
-    Booking["<b>Booking</b><br/>Bookings and the TimeSlots they take"]
+    Identity["<b>Identity</b><br/>accounts of everyone who signs in"]
+    Booking["<b>Booking</b><br/>Organizations, what they offer,<br/>Bookings and the TimeSlots they take"]
     Operations["<b>Operations</b><br/>Notifications: emails, resends, delivery results;<br/>admin: health, simulated errors;<br/>later the audit log"]
 
     Booking -- "booking.confirmed<br/>integration event, through the Outbox;<br/>Operations conforms to it" --> Operations
@@ -254,7 +254,7 @@ ui/web/src/app/
 
 | Where | What |
 |---|---|
-| [`GLOSSARY.md`](GLOSSARY.md) | The domain language: Workshop, Specialist, Service, Customer, Booking, TimeSlot, Notification; and its open questions. |
+| [`GLOSSARY.md`](GLOSSARY.md) | The domain language: Organization, Specialist, Service, WorkWeek, Customer, Booking and the rest; and its open questions. |
 | [`docs/adr/`](docs/adr) | Why the architecture is the way it is: one record per decision. |
 | [`api/tests/Architecture.Tests`](api/tests/Architecture.Tests) | The code rules: which project and folder each kind of code belongs in, and how it is written. Each test class's header states its rules and the ADR behind them. |
 | [`AGENTS.md`](AGENTS.md) | Instructions for coding agents: issue tracker and domain docs ([`docs/agents/`](docs/agents)), code rules, checks. |

@@ -14,5 +14,10 @@ public static class BookingModule
         return builder;
     }
 
-    public static IEndpointRouteBuilder MapBookingModule(this IEndpointRouteBuilder app) => app.MapBookingEndpoints();
+    public static IEndpointRouteBuilder MapBookingModule(this IEndpointRouteBuilder app)
+    {
+        app.MapOrganizationEndpoints();
+        app.MapBookingEndpoints();
+        return app;
+    }
 }

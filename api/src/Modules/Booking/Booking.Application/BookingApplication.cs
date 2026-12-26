@@ -1,4 +1,5 @@
 using Csiusa.Booking.Application.Bookings;
+using Csiusa.Booking.Application.Organizations;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Wolverine;
@@ -11,6 +12,8 @@ public static class BookingApplication
     {
         services.ConfigureWolverine(opts => opts.Discovery.IncludeAssembly(typeof(BookingApplication).Assembly));
         services.AddScoped<IValidator<ConfirmBooking>, ConfirmBookingValidator>();
+        services.AddScoped<IValidator<CreateOrganization>, CreateOrganizationValidator>();
+        services.AddScoped<IValidator<UpdateOrganization>, UpdateOrganizationValidator>();
         return services;
     }
 }

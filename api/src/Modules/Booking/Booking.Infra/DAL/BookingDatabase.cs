@@ -1,4 +1,5 @@
 using Csiusa.Booking.Domain.Bookings;
+using Csiusa.Booking.Domain.Organizations;
 using Csiusa.Database;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,7 @@ internal static class BookingDatabase
         services.AddHealthChecks().AddDbContextCheck<BookingDbContext>();
 
         services.AddScoped<IBookingRepository, BookingRepository>();
+        services.AddScoped<IOrganizationRepository, OrganizationRepository>();
         return services;
     }
 }

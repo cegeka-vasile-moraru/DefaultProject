@@ -35,16 +35,33 @@ public sealed class AuthenticationTests(ApiFactory factory) : ApiTest(factory)
 
     // The whole list of what anyone can call: a new endpoint is not on it unless someone opens it on purpose.
     [Fact]
-    public void Only_the_admin_tools_and_the_development_tools_are_open()
+    public void Only_the_booking_page_the_admin_tools_and_the_development_tools_are_open()
     {
         var open = Factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
             .Where(endpoint => endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() is not null)
-            .Select(endpoint => "/" + endpoint.RoutePattern.RawText!.TrimStart('/').Split('/')[0])
+            // In full below /organizations, where /manage must stay closed; by their first segment elsewhere.
+            .Select(endpoint => "/" + endpoint.RoutePattern.RawText!.Trim('/'))
+            .Select(route => route.StartsWith("/organizations", StringComparison.Ordinal) ? route : "/" + route.Split('/')[1])
             .Distinct()
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(["/alive", "/health", "/openapi", "/operations", "/scalar"], open);
+        Assert.Equal(
+            ["/alive", "/health", "/openapi", "/operations", "/organizations", "/organizations/{organizationId:guid}", "/scalar"],
+            open);
+    }
+
+    [Theory]
+    [InlineData("POST", "/organizations")]
+    [InlineData("PUT", "/organizations/11111111-1111-1111-1111-111111111111/manage")]
+    [InlineData("DELETE", "/organizations/11111111-1111-1111-1111-111111111111/manage")]
+    public async Task Changing_an_organization_needs_a_sign_in(string method, string path)
+    {
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = null;
+        using var request = new HttpRequestMessage(new HttpMethod(method), path);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(request)).StatusCode);
     }
 
     [Theory]

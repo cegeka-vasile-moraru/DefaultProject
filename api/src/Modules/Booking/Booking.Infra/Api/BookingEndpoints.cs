@@ -14,7 +14,7 @@ namespace Csiusa.Booking.Infra.Api;
 
 internal static class BookingEndpoints
 {
-    public static IEndpointRouteBuilder MapBookingEndpoints(this IEndpointRouteBuilder app)
+    public static void MapBookingEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/bookings").WithTags("Booking");
 
@@ -36,7 +36,5 @@ internal static class BookingEndpoints
             && await bookings.FindAsync(id, customerId, ct) is { } booking
                 ? Results.Ok(booking.ToResponse())
                 : Results.NotFound());
-
-        return app;
     }
 }

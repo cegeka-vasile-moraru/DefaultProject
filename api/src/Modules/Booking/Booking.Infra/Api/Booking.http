@@ -1,9 +1,49 @@
-# Booking module endpoints (BookingEndpoints.cs, beside this file), for the Rider / IntelliJ HTTP Client.
+# Booking module endpoints (the ...Endpoints.cs files beside this one), for the Rider / IntelliJ HTTP Client.
 # Start the AppHost (aspire/AppHost), which serves the API on port 5025. On its own the API has no database or Auth0 settings.
 # Not docker compose: it exposes only the BFF, which takes a session cookie and drops a token sent to it.
 # A signed-in user is required: in Auth0, Applications > APIs > ours > Test shows an access token to paste here.
 @baseUrl = http://localhost:5025
 @accessToken = paste-one-here
+
+### Create an Organization: 201. Only the name is required.
+POST {{baseUrl}}/organizations
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Salon Ana",
+  "logoLink": "https://ana.example/logo.svg",
+  "primaryColor": "#AA3355",
+  "accentColor": "#FFFFFF",
+  "address": "Str. Pușkin 1, Chișinău",
+  "phone": "+373 22 000 000",
+  "email": "salon@ana.example",
+  "website": "https://ana.example"
+}
+
+> {%
+    client.global.set("organizationId", response.body.organizationId);
+%}
+
+### The active Organizations: 200, no sign-in
+GET {{baseUrl}}/organizations
+
+### One Organization, also an inactive one: 200, no sign-in
+GET {{baseUrl}}/organizations/{{organizationId}}
+
+### Change it: 204. A field left out is emptied; "isActive": false takes it off the list.
+PUT {{baseUrl}}/organizations/{{organizationId}}/manage
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Salon Ana-Maria",
+  "isActive": true
+}
+
+### Delete it, for good: 204
+DELETE {{baseUrl}}/organizations/{{organizationId}}/manage
+Authorization: Bearer {{accessToken}}
 
 ### Confirm a Booking: 201. A new id each run, so the request can be repeated.
 POST {{baseUrl}}/bookings

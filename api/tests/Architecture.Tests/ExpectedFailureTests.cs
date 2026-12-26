@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Csiusa.DomainModel;
 using ErrorOr;
 using Wolverine;
 using Wolverine.Runtime.Handlers;
@@ -122,17 +123,19 @@ public sealed partial class ExpectedFailureTests
         Assert.Empty(wrong);
     }
 
-    // "[Mapper] internal static partial class <Module>Mapper in Infra/Api/, not in Contracts/." Mapperly's
-    // attributes are compiled away, so this reads the source.
+    // "[Mapper] internal static partial class in Infra/Api/, not in Contracts/", named <Module>Mapper, or <Aggregate>Mapper
+    // when a module has a mapper per feature. Mapperly's attributes are compiled away, so this reads the source.
     [Fact]
-    public void Mappers_are_internal_static_partial_Module_Mapper_classes_in_Infra_Api()
+    public void Mappers_are_internal_static_partial_classes_in_Infra_Api_named_after_their_module_or_aggregate()
     {
         var mappers = MapperDeclarations().ToList();
 
         var wrong = mappers
             .Where(mapper => mapper.Folder != $"api/src/Modules/{mapper.Module}/{mapper.Module}.Infra/Api"
                 || mapper.Modifiers != "internal static partial"
-                || mapper.Name != $"{mapper.Module}Mapper")
+                || mapper.Name != $"{mapper.Module}Mapper"
+                    && !Codebase.Module(mapper.Module).CoreTypes.Any(type =>
+                        type.IsSubclassOf(typeof(AggregateRoot)) && mapper.Name == $"{type.Name}Mapper"))
             .Select(mapper => $"{mapper.Folder}: {mapper.Modifiers} class {mapper.Name}");
 
         Assert.NotEmpty(mappers);
