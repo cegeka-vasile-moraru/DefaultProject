@@ -1420,6 +1420,7 @@
           "Csiusa.Database": "[1.0.0, )",
           "Csiusa.Http": "[1.0.0, )",
           "Csiusa.Identity.Contracts": "[1.0.0, )",
+          "Csiusa.ServiceDefaults": "[1.0.0, )",
           "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "WolverineFx.EntityFrameworkCore": "[7.2.0, )"
