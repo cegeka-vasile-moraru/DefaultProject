@@ -20,8 +20,11 @@ import { MonthSwitch, shownMonth } from './month-switch';
         @if (month.day(); as day) {
           @for (time of day.times; track time.startsAt) {
             <button (click)="month.chooseTime(time.startsAt)">
-              {{ time.startsAt.slice(11, 16) }} {{ month.namesOf(time.specialistIds) }}
+              {{ time.startsAt.slice(11, 16) }} {{ time.specialistIds.join(', ') }}
             </button>
+          }
+          @for (block of month.blocks(); track block.id) {
+            <i>{{ block.toolTip }}</i>
           }
         } @else {
           @if (months().length) {
@@ -63,15 +66,18 @@ describe('CalendarPage', () => {
       times: [
         { startsAt: at('09:00'), specialistIds: ['ana'] },
         { startsAt: at('10:00'), specialistIds: ['ana', 'bogdan'] },
+        { startsAt: at('10:30'), specialistIds: ['ana'] },
       ],
+      booked: [{ startsAt: at('09:30'), endsAt: at('10:00'), specialistId: 'bogdan' }],
     },
-    { date: '2027-01-05', isConfirmed: true, times: [] },
+    { date: '2027-01-05', isConfirmed: true, times: [], booked: [] },
   ];
   const nobodyNamed = (isConfirmed: boolean) => [
     {
       date: '2027-01-04',
       isConfirmed,
       times: [{ startsAt: at('09:00'), specialistIds: [] }],
+      booked: [],
     },
   ];
 
@@ -133,6 +139,12 @@ describe('CalendarPage', () => {
     await settle();
   }
 
+  // The buttons that are chosen, and those that come with them.
+  const pressed = (state: 'true' | 'mixed') =>
+    [...page.querySelectorAll(`app-choice-button [aria-pressed=${state}] span:first-child`)].map(
+      (item) => item.textContent,
+    );
+
   const booked = () => backend.expectOne('/organizations/o1/bookings').request.body as object;
 
   afterEach(() => backend.verify());
@@ -140,15 +152,15 @@ describe('CalendarPage', () => {
   it('opens a day of the month and goes back', async () => {
     await open(confirmed);
 
-    await click('2027-01-04: 2');
+    await click('2027-01-04: 3');
     expect(page.textContent).toContain('Monday, 4 January 2027');
-    expect(buttons()).toContain('10:00 Ana, Bogdan');
+    expect(buttons()).toContain('10:00 ana, bogdan');
 
     await click('Next day');
     expect(page.textContent).toContain('There are no free times on this day.');
 
     await click('Back to the month');
-    expect(buttons()).toContain('2027-01-04: 2');
+    expect(buttons()).toContain('2027-01-04: 3');
   });
 
   it('goes to the next month, and back to the month of the day that was open', async () => {
@@ -161,29 +173,101 @@ describe('CalendarPage', () => {
     await click('Next month');
     expect(shown()).toBe('2027-01-05');
 
-    await click('2027-01-04: 2');
+    await click('2027-01-04: 3');
     await click('Back to the month');
     expect(shown()).toBe('2027-01-04');
   });
 
-  it('shows only the times of the specialists that are selected', async () => {
+  it('includes everybody who performs the service, until some of them are chosen', async () => {
     await open(confirmed);
+    expect(pressed('mixed')).toEqual(['Haircut', 'Ana', 'Bogdan']);
+
+    await click('Haircut30 min, 250 MDL');
+    expect(pressed('true')).toEqual(['Haircut']);
+    expect(pressed('mixed')).toEqual(['Ana', 'Bogdan']);
+
+    await click('Bogdan');
+    expect(pressed('true')).toEqual(['Haircut', 'Bogdan']);
+    expect(pressed('mixed')).toEqual([]);
+    expect(buttons()).toContain('2027-01-04: 1');
+
+    await click('Bogdan');
+    await click('Haircut30 min, 250 MDL');
+    expect(pressed('true')).toEqual([]);
+    expect(buttons()).toContain('2027-01-04: 3');
+  });
+
+  it('includes everything a chosen specialist performs, and asks which service when several fit', async () => {
+    await open(confirmed, salon, '?day=2027-01-04');
 
     await click('Ana');
-    expect(buttons()).toContain('2027-01-04: 1');
-    await click('Bogdan');
-    expect(buttons()).toContain('2027-01-04: 0');
-    await click('Ana');
-    expect(buttons()).toContain('2027-01-04: 2');
+    // Colouring takes longer, so it does not fit at 10:30.
+    const forColouring = [{ ...confirmed[0], times: confirmed[0].times.slice(0, 2) }];
+    await answer('/organizations/o1/free-days?serviceId=dye', forColouring);
+    await answer('/organizations/o1/free-days?serviceId=cut', confirmed);
+    expect(pressed('true')).toEqual(['Ana']);
+    expect(pressed('mixed')).toEqual(['Colouring', 'Haircut']);
+
+    await click('10:30 ana');
+    expect(page.textContent).toContain('Haircut with Ana');
+
+    await click('10:00 ana');
+    expect(page.textContent).toContain('Which service?');
+    expect(buttons()).not.toContain('Book');
+    await click('Colouring90 min, 900 MDL');
+    await click('Book');
+
+    expect(booked()).toMatchObject({
+      serviceId: 'dye',
+      specialistId: 'ana',
+      startsAt: at('10:00'),
+    });
+  });
+
+  it('takes every choice back at once', async () => {
+    await open(confirmed, salon, '?service=cut&specialists=bogdan');
+    expect(pressed('true')).toEqual(['Haircut', 'Bogdan']);
+
+    await click('Reset');
+
+    expect(pressed('true')).toEqual([]);
+    expect(buttons()).not.toContain('Reset');
+    expect(TestBed.inject(Router).url).toBe('/calendar');
+  });
+
+  it('moves the chosen time by half an hour while the specialist is free', async () => {
+    await open(confirmed, salon, '?day=2027-01-04&specialists=ana&service=cut');
+
+    await click('10:00 ana');
+    await click('+30 min');
+    expect(page.querySelector('app-booking-bar')?.textContent).toContain('10:30');
+    const more = [...page.querySelectorAll('button')].find((item) =>
+      item.textContent.includes('+30 min'),
+    );
+    expect(more?.disabled).toBe(true);
+    await click('Book');
+
+    expect(booked()).toMatchObject({ specialistId: 'ana', startsAt: at('10:30') });
+  });
+
+  it('shows what is booked, and explains the colours', async () => {
+    await open(confirmed, salon, '?day=2027-01-04');
+
+    const blocks = [...page.querySelectorAll('i')].map((item) => item.textContent);
+    expect(blocks).toContain('Booked, Bogdan');
+    const legend = page.querySelector('app-calendar-legend')?.textContent;
+    expect(legend).toContain('Free with Ana');
+    expect(legend).toContain('Booked');
+    expect(legend).toContain('not confirmed yet');
   });
 
   it('asks with whom only when several are free', async () => {
     await open(confirmed, salon, '?day=2027-01-04');
 
-    await click('09:00 Ana');
+    await click('09:00 ana');
     expect(page.textContent).toContain('Haircut with Ana');
 
-    await click('10:00 Ana, Bogdan');
+    await click('10:00 ana, bogdan');
     expect(page.textContent).toContain('With whom?');
     expect(buttons()).not.toContain('Book');
     await click('Bogdan');
@@ -197,7 +281,7 @@ describe('CalendarPage', () => {
   });
 
   it('starts over with the specialists of another service', async () => {
-    await open(confirmed, salon, '?specialists=bogdan');
+    await open(confirmed, salon, '?service=cut&specialists=bogdan');
 
     await click('Colouring90 min, 900 MDL');
     await answer('/organizations/o1/free-days?serviceId=dye', confirmed);
@@ -208,7 +292,7 @@ describe('CalendarPage', () => {
   });
 
   it('sends a request in a week that is not confirmed, whoever is selected', async () => {
-    await open(nobodyNamed(false), salon, '?day=2027-01-04&specialists=ana');
+    await open(nobodyNamed(false), salon, '?day=2027-01-04&service=cut&specialists=ana');
 
     expect(page.textContent).toContain('not confirmed yet');
     await click('09:00');

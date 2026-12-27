@@ -7,8 +7,8 @@ import timeGridPlugin from '@fullcalendar/angular/timegrid';
 import { addDays, addWeeks, daysOf, rangeLabel, weekOf } from '../../core/dates';
 import { colorsOf } from '../calendar/calendar-colors';
 import { CalendarPage } from '../calendar/calendar-page';
-import { SLOT_MINUTES, hoursOf, localTime, slotEnd, summaryOf } from '../calendar/free-day';
-import { MonthAhead } from '../calendar/month-ahead';
+import { HOUR_HEIGHT, hoursOf, summaryOf } from '../calendar/free-day';
+import { CalendarBlock, MonthAhead } from '../calendar/month-ahead';
 import { MonthSwitch, shownMonth } from '../calendar/month-switch';
 
 const WEEKS_SHOWN = 5;
@@ -95,8 +95,8 @@ export default class Home1 {
   });
 
   protected readonly dayOptions = computed<CalendarOptions | null>(() => {
-    const day = this.month.day();
-    if (!day?.times.length) {
+    const [day, blocks] = [this.month.day(), this.month.blocks()];
+    if (!day || !blocks.length) {
       return null;
     }
     const { from, to } = hoursOf(day);
@@ -106,19 +106,36 @@ export default class Home1 {
       initialDate: day.date,
       allDaySlot: false,
       dayHeaders: false,
-      slotDuration: { minutes: SLOT_MINUTES },
-      slotHeaderInterval: { hours: 1 },
+      slotDuration: { hours: 1 },
+      slotMinHeight: HOUR_HEIGHT,
       slotMinTime: { hours: from },
       slotMaxTime: { hours: to },
-      displayEventEnd: false,
-      events: day.times.map(({ startsAt, specialistIds }) => ({
-        id: startsAt,
-        title: this.month.namesOf(specialistIds),
-        start: localTime(startsAt),
-        end: slotEnd(startsAt),
-        ...colorsOf(day, startsAt === this.month.time()?.startsAt),
+      displayEventTime: false,
+      slotEventOverlap: false,
+      eventOrder: 'order',
+      eventOrderStrict: true,
+      events: blocks.map((block) => ({
+        id: block.id,
+        title: block.text,
+        start: block.start,
+        end: block.end,
+        ...block.colors,
+        order: this.month.selected().findIndex(({ id }) => id === block.specialistId),
+        block,
       })),
-      eventClick: ({ event }) => this.month.chooseTime(event.id),
+      eventDidMount: ({ el, event }) => {
+        const block = event.extendedProps['block'] as CalendarBlock;
+        el.title = block.toolTip;
+        if (!block.starts.length) {
+          el.style.borderInlineStart = `6px solid ${block.specialistColor}`;
+        }
+      },
+      eventClick: ({ event }) => {
+        const { starts, specialistId } = event.extendedProps['block'] as CalendarBlock;
+        if (starts.length) {
+          this.month.chooseTime(starts[0], specialistId);
+        }
+      },
     };
   });
 }

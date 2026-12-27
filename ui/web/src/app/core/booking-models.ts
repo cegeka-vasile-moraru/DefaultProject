@@ -44,10 +44,18 @@ export interface FreeTime {
   readonly specialistIds: readonly string[];
 }
 
+export interface BookedTime {
+  readonly startsAt: string;
+  readonly endsAt: string;
+  readonly specialistId: string;
+}
+
 export interface FreeDay {
   readonly date: string;
   readonly isConfirmed: boolean;
   readonly times: readonly FreeTime[];
+  // Of every Specialist, also those who do not perform the Service. Empty where nobody can be chosen.
+  readonly booked: readonly BookedTime[];
 }
 
 export type BookingStatus = 'Requested' | 'Confirmed' | 'Declined' | 'Cancelled';

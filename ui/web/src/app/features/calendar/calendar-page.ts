@@ -7,13 +7,22 @@ import { BookingBar } from '../../shared/components/booking-bar';
 import { ChoiceButton } from '../../shared/components/choice-button';
 import { LoadState } from '../../shared/components/load-state';
 import { OrganizationLogo } from '../../shared/components/organization-logo';
+import { CalendarLegend } from './calendar-legend';
 import { MonthAhead } from './month-ahead';
 
 // Everything around a calendar, whichever library draws the one inside: what it shows, the day that is open, and booking.
 // The calendar comes in an <ng-template>, because DayPilot must be created in the document and not projected into it later.
 @Component({
   selector: 'app-calendar-page',
-  imports: [BookingBar, ChoiceButton, LoadState, MatButton, NgTemplateOutlet, OrganizationLogo],
+  imports: [
+    BookingBar,
+    CalendarLegend,
+    ChoiceButton,
+    LoadState,
+    MatButton,
+    NgTemplateOutlet,
+    OrganizationLogo,
+  ],
   template: `
     <div class="mx-auto flex max-w-6xl flex-col gap-6">
       @if (month.organization.hasValue()) {
@@ -35,35 +44,42 @@ import { MonthAhead } from './month-ahead';
         } @else if (!month.services.value().length) {
           <p>There is nothing to book here yet.</p>
         } @else {
-          @if (organization.showsServices) {
-            <section class="flex flex-col gap-2">
-              <h2 class="text-base font-medium">Service</h2>
-              <div class="flex flex-wrap gap-2">
-                @for (service of month.services.value(); track service.id) {
-                  <app-choice-button
-                    [label]="service.name"
-                    [detail]="service.durationMinutes + ' min, ' + money(service)"
-                    [chosen]="service.id === month.service()?.id"
-                    (choose)="month.chooseService(service.id)"
-                  />
-                }
-              </div>
-            </section>
-          }
-          @if (month.performers().length) {
-            <section class="flex flex-col gap-2">
-              <h2 class="text-base font-medium">Specialists</h2>
-              <div class="flex flex-wrap gap-2">
-                @for (specialist of month.performers(); track specialist.id) {
-                  <app-choice-button
-                    [label]="specialist.name"
-                    [chosen]="month.selected().includes(specialist)"
-                    (choose)="month.toggle(specialist.id)"
-                  />
-                }
-              </div>
-            </section>
-          }
+          <div class="flex flex-wrap gap-x-8 gap-y-6 empty:hidden">
+            @if (organization.showsServices) {
+              <section class="flex flex-col gap-2">
+                <h2 class="text-base font-medium">Service</h2>
+                <div class="flex flex-wrap gap-2">
+                  @for (service of month.services.value(); track service.id) {
+                    <app-choice-button
+                      [label]="service.name"
+                      [detail]="service.durationMinutes + ' min, ' + money(service)"
+                      [chosen]="service === month.chosenService()"
+                      [included]="month.included().includes(service)"
+                      (choose)="month.chooseService(service.id)"
+                    />
+                  }
+                </div>
+              </section>
+            }
+            @if (month.performers().length) {
+              <section class="flex flex-col gap-2">
+                <h2 class="text-base font-medium">Specialists</h2>
+                <div class="flex flex-wrap gap-2">
+                  @for (specialist of month.performers(); track specialist.id) {
+                    <app-choice-button
+                      [label]="specialist.name"
+                      [chosen]="month.chosenSpecialists().includes(specialist)"
+                      [included]="month.selected().includes(specialist)"
+                      (choose)="month.chooseSpecialist(specialist.id)"
+                    />
+                  }
+                </div>
+              </section>
+            }
+            @if (month.hasSelection()) {
+              <button matButton class="self-end" (click)="month.reset()">Reset</button>
+            }
+          </div>
 
           @if (month.days.hasValue()) {
             @if (month.day(); as day) {
@@ -90,6 +106,7 @@ import { MonthAhead } from './month-ahead';
                 </p>
               }
             }
+            <app-calendar-legend />
             <ng-container [ngTemplateOutlet]="calendar()" />
           } @else {
             <app-load-state [resource]="month.days" />
@@ -113,17 +130,37 @@ import { MonthAhead } from './month-ahead';
                 </div>
               </section>
             }
-            @if (month.time(); as time) {
-              @if (month.specialist() || !month.candidates().length) {
-                <app-booking-bar
-                  [service]="month.service()!"
-                  [specialistName]="month.specialist()?.name"
-                  [startsAt]="time.startsAt"
-                  [isRequest]="!month.day()!.isConfirmed"
-                  [sending]="month.sending()"
-                  (book)="month.book()"
-                />
-              }
+            @if (month.possibleServices().length > 1 && !month.service()) {
+              <section class="flex flex-col gap-2 rounded-xl bg-surface-container p-4">
+                <h2 class="text-base font-medium">Which service?</h2>
+                <div class="flex flex-wrap gap-2">
+                  @for (service of month.possibleServices(); track service.id) {
+                    <app-choice-button
+                      [label]="service.name"
+                      [detail]="service.durationMinutes + ' min, ' + money(service)"
+                      (choose)="chooseTime(month.time()!.startsAt, service.id)"
+                    />
+                  }
+                </div>
+              </section>
+            }
+            @if (month.service(); as service) {
+              <app-booking-bar
+                [service]="service"
+                [specialistName]="month.specialist()?.name"
+                [startsAt]="month.time()!.startsAt"
+                [isRequest]="!month.day()!.isConfirmed"
+                [sending]="month.sending()"
+                (book)="month.book()"
+              >
+                <button
+                  matButton="outlined"
+                  [disabled]="!month.later()"
+                  (click)="chooseTime(month.later()!, service.id)"
+                >
+                  +30 min
+                </button>
+              </app-booking-bar>
             }
           </div>
         }
@@ -141,6 +178,11 @@ export class CalendarPage {
 
   protected readonly previousDay = computed(() => this.dayBeside(-1));
   protected readonly nextDay = computed(() => this.dayBeside(1));
+
+  // With the same Specialist.
+  protected chooseTime(startsAt: string, serviceId: string): void {
+    this.month.chooseTime(startsAt, this.month.specialist()?.id, serviceId);
+  }
 
   private dayBeside(step: 1 | -1): string | undefined {
     const dates = this.month.shownDays().map((day) => day.date);

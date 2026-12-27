@@ -29,6 +29,9 @@ public sealed class FreeDaysTests(ApiFactory factory) : ApiTest(factory)
         Assert.Equal([salon.Ana], tuesday[Salon.Tomorrow.AddMinutes(30)]);
         Assert.Equal(new[] { salon.Ana, bogdan }.Order(), tuesday[Salon.Tomorrow.AddHours(5)].Order());
         Assert.Equal([bogdan], tuesday[Salon.Tomorrow.AddHours(6)]);
+
+        Assert.Equal([new BookedTimeResponse(Salon.Tomorrow, Salon.Tomorrow.AddMinutes(30), salon.Ana)], days[1].Booked);
+        Assert.Empty(days[2].Booked);
     }
 
     [Fact]
@@ -40,12 +43,16 @@ public sealed class FreeDaysTests(ApiFactory factory) : ApiTest(factory)
         await client.PutAsJsonAsync($"{salon.Manage}/specialists/{salon.Ana}",
             new UpdateSpecialistRequest("Ana", [salon.Haircut, colouring], IsActive: true));
 
-        var haircut = (await GetAsync(client, salon))[7];
+        await salon.BookAsync(client, salon.NewRequest() with { StartsAt = Salon.Tomorrow.AddDays(7) });
+
+        var week = (await GetAsync(client, salon))[7..14];
+        var haircut = week[0];
         var other = await GetAsync(client, salon with { Haircut = colouring });
 
         Assert.False(haircut.IsConfirmed);
         Assert.NotEmpty(haircut.Times);
         Assert.All(haircut.Times, time => Assert.Empty(time.SpecialistIds));
+        Assert.All(week, day => Assert.Empty(day.Booked));
         Assert.NotEmpty(other[0].Times);
         Assert.Empty(other[7].Times);
     }
@@ -55,13 +62,16 @@ public sealed class FreeDaysTests(ApiFactory factory) : ApiTest(factory)
     {
         var client = Factory.CreateClient();
         var salon = await Salon.OpenAsync(client);
+        await salon.BookAsync(client);
         await client.PutAsJsonAsync(salon.Manage, new UpdateOrganizationRequest("Salon Ana", IsActive: true, ShowsSpecialists: false));
 
-        var today = (await GetAsync(client, salon))[0];
+        var days = await GetAsync(client, salon);
+        var today = days[0];
 
         Assert.True(today.IsConfirmed);
         Assert.NotEmpty(today.Times);
         Assert.All(today.Times, time => Assert.Empty(time.SpecialistIds));
+        Assert.All(days, day => Assert.Empty(day.Booked));
     }
 
     [Fact]

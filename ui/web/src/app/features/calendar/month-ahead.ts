@@ -1,27 +1,48 @@
-import { httpResource } from '@angular/common/http';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { forkJoin, map } from 'rxjs';
 import { Api } from '../../core/api';
 import { bookedService } from '../../core/booked-service';
-import { FreeDay, Organization, Service, Specialist } from '../../core/booking-models';
+import { FreeDay, FreeTime, Organization, Service, Specialist } from '../../core/booking-models';
+import { dateOf, timeOf } from '../../core/dates';
 import { HomeOrganization } from '../../core/home-organization';
 import { Notices } from '../../shared/components/notices';
+import { BOOKED, CHOSEN, Colors, colorsOf, specialistColors } from './calendar-colors';
+import { DayBlock, blocksOf } from './free-day';
+
+const HALF_HOUR = 30 * 60 * 1000;
 
 interface Choice {
-  service?: string;
-  // The ids of those still selected, or null for all of them.
+  service?: string | null;
+  // Their ids.
   specialists?: string | null;
   day?: string | null;
   startsAt?: string | null;
+  // With whom and for what at that time, where several are possible.
   specialist?: string | null;
+  timeService?: string | null;
 }
 
-// The free times of this browser's Organization on every day that can be booked, and what is chosen in them. Every choice
-// is kept in the address, so it survives signing in. Provided by each calendar page.
+const NO_TIME: Choice = { startsAt: null, specialist: null, timeService: null };
+
+export interface CalendarBlock extends DayBlock {
+  readonly id: string;
+  readonly text: string;
+  readonly toolTip: string;
+  readonly colors: Colors;
+  readonly specialistColor: string | undefined;
+}
+
+// The free times of this browser's Organization on every day that can be booked, and what is chosen in them. The customer
+// chooses a Service, Specialists, both or neither, and the rest is included: everybody who performs the Service, or
+// everything the Specialists perform. Every choice is kept in the address, so it survives signing in. Provided by each
+// calendar page.
 @Injectable()
 export class MonthAhead {
   private readonly api = inject(Api);
+  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly notices = inject(Notices);
   private readonly query = toSignal(inject(ActivatedRoute).queryParamMap, { requireSync: true });
@@ -31,43 +52,109 @@ export class MonthAhead {
   readonly services = httpResource<Service[]>(() => this.api.url(`${this.path}/services`));
   readonly specialists = httpResource<Specialist[]>(() => this.api.url(`${this.path}/specialists`));
 
-  readonly service = computed(() =>
-    this.organization.hasValue() && this.services.hasValue()
-      ? bookedService(this.organization.value(), this.services.value(), this.query().get('service'))
+  private readonly shows = computed(() =>
+    this.organization.hasValue() ? this.organization.value() : undefined,
+  );
+  // With nothing chosen the page is about a Default Service, so it opens with times.
+  private readonly standard = computed(() => {
+    const service = bookedService(
+      this.shows(),
+      this.services.hasValue() ? this.services.value() : [],
+      null,
+    );
+    return service ? [service] : [];
+  });
+  // What the customer can choose from: only that one where Services are not shown.
+  private readonly offered = computed<readonly Service[]>(() =>
+    this.shows()?.showsServices && this.services.hasValue()
+      ? this.services.value()
+      : this.standard(),
+  );
+  readonly chosenService = computed(() =>
+    this.shows()?.showsServices
+      ? this.offered().find(({ id }) => id === this.query().get('service'))
       : undefined,
   );
-  readonly days = httpResource<FreeDay[]>(() => {
-    const service = this.service();
-    return service && this.api.url(`${this.path}/free-days?serviceId=${service.id}`);
-  });
 
   // Whom the customer can choose from: nobody where Specialists are not shown.
   readonly performers = computed(() => {
-    const service = this.service();
-    return service && this.organization.value()?.showsSpecialists && this.specialists.hasValue()
+    const chosen = this.chosenService();
+    const services = chosen ? [chosen] : this.offered();
+    return this.shows()?.showsSpecialists && this.specialists.hasValue()
       ? this.specialists
           .value()
-          .filter((specialist) => specialist.serviceIds.includes(service.id))
-          .map(({ id, name }) => ({ id, name }))
+          .map(({ id, name, serviceIds }, index) => ({
+            id,
+            name,
+            serviceIds,
+            colors: specialistColors(index),
+          }))
+          .filter(({ serviceIds }) => services.some(({ id }) => serviceIds.includes(id)))
       : [];
   });
+  readonly chosenSpecialists = computed(() => {
+    const ids = this.query().get('specialists')?.split(',') ?? [];
+    return this.performers().filter(({ id }) => ids.includes(id));
+  });
+  readonly hasSelection = computed(
+    () => !!this.chosenService() || this.chosenSpecialists().length > 0,
+  );
+
+  // The Services whose times are shown.
+  readonly included = computed<readonly Service[]>(() => {
+    const [chosen, specialists] = [this.chosenService(), this.chosenSpecialists()];
+    if (chosen) {
+      return [chosen];
+    }
+    return specialists.length
+      ? this.offered().filter(({ id }) =>
+          specialists.some(({ serviceIds }) => serviceIds.includes(id)),
+        )
+      : this.standard();
+  });
+  // The Specialists whose times are shown.
   readonly selected = computed(() => {
-    const ids = this.query().get('specialists')?.split(',');
-    return this.performers().filter(({ id }) => !ids || ids.includes(id));
+    const chosen = this.chosenSpecialists();
+    return chosen.length
+      ? chosen
+      : this.performers().filter(({ serviceIds }) =>
+          this.included().some(({ id }) => serviceIds.includes(id)),
+        );
   });
 
-  // Without the times of those who are not selected. A time that names nobody stays: nobody can be chosen there yet.
+  // One answer for each of those Services.
+  readonly days = rxResource({
+    // As text, so the same Services are not asked for again.
+    params: () => idsOf(this.included()) ?? undefined,
+    stream: ({ params }) =>
+      forkJoin(
+        params
+          .split(',')
+          .map((serviceId) =>
+            this.http
+              .get<FreeDay[]>(this.api.url(`${this.path}/free-days?serviceId=${serviceId}`))
+              .pipe(map((days) => ({ serviceId, days }))),
+          ),
+      ),
+  });
+
+  // Without those who are not selected. A time that names nobody stays: nobody can be chosen there yet.
   readonly shownDays = computed<readonly FreeDay[]>(() => {
     const selected = new Set(this.selected().map(({ id }) => id));
-    return (this.days.hasValue() ? this.days.value() : []).map((day) => ({
+    const answers = this.days.hasValue() ? this.days.value() : [];
+    return (answers.at(0)?.days ?? []).map((day) => ({
       ...day,
-      times: day.times
-        .map((time) => ({
-          startsAt: time.startsAt,
-          specialistIds: time.specialistIds.filter((id) => selected.has(id)),
-          isForAnyone: !time.specialistIds.length,
-        }))
-        .filter((time) => time.isForAnyone || time.specialistIds.length),
+      times: together(
+        answers
+          .flatMap(({ days }) => days.find(({ date }) => date === day.date)?.times ?? [])
+          .map(({ startsAt, specialistIds }) => ({
+            startsAt,
+            specialistIds: specialistIds.filter((id) => selected.has(id)),
+            isForAnyone: !specialistIds.length,
+          }))
+          .filter((time) => time.isForAnyone || time.specialistIds.length),
+      ),
+      booked: day.booked.filter(({ specialistId }) => selected.has(specialistId)),
     }));
   });
   readonly day = computed(() =>
@@ -91,38 +178,92 @@ export class MonthAhead {
       : candidates.find(({ id }) => id === this.query().get('specialist'));
   });
 
-  readonly sending = signal(false);
+  // What fits at the chosen time, as soon as it is known with whom. Of only one there is nothing to choose either.
+  readonly possibleServices = computed(() => {
+    const time = this.time();
+    return time && (this.specialist() || !time.specialistIds.length)
+      ? this.included().filter(({ id }) => this.isFree(id, time.startsAt))
+      : [];
+  });
+  readonly service = computed(() => {
+    const services = this.possibleServices();
+    return services.length === 1
+      ? services[0]
+      : services.find(({ id }) => id === this.query().get('timeService'));
+  });
 
-  namesOf(specialistIds: readonly string[]): string {
-    return this.performers()
-      .filter(({ id }) => specialistIds.includes(id))
-      .map(({ name }) => name)
-      .join(', ');
-  }
+  // Half an hour after the chosen time, if the same can be booked then.
+  readonly later = computed(() => {
+    const [time, service] = [this.time(), this.service()];
+    if (!time || !service) {
+      return undefined;
+    }
+    const start = Date.parse(time.startsAt) + HALF_HOUR;
+    const later = this.day()?.times.find(({ startsAt }) => Date.parse(startsAt) === start);
+    return later && this.isFree(service.id, later.startsAt) ? later.startsAt : undefined;
+  });
+
+  // What the calendar of the open day draws.
+  readonly blocks = computed<CalendarBlock[]>(() => {
+    const day = this.day();
+    if (!day) {
+      return [];
+    }
+    const [time, specialist] = [this.time()?.startsAt, this.specialist()];
+    return blocksOf(day).map((block) => {
+      const performer = this.performers().find(({ id }) => id === block.specialistId);
+      const isBooked = !block.starts.length;
+      const isChosen =
+        !!time &&
+        block.starts.includes(time) &&
+        (!specialist || specialist.id === block.specialistId);
+      const text = isBooked ? 'Booked' : timeOf(isChosen ? time : block.start);
+      const freeColors = isChosen ? CHOSEN : (performer?.colors ?? colorsOf(day));
+      return {
+        ...block,
+        id: `${block.start} ${block.specialistId}`,
+        text,
+        toolTip: performer ? `${text}, ${performer.name}` : text,
+        colors: isBooked ? BOOKED : freeColors,
+        specialistColor: performer?.colors.color,
+      };
+    });
+  });
+
+  readonly sending = signal(false);
 
   // Opening a day is a step to come back from; every other choice replaces the one before.
   open(day: string | null): void {
-    this.go({ day, startsAt: null, specialist: null }, false);
+    this.go({ day, ...NO_TIME }, false);
   }
 
-  chooseService(service: string): void {
-    this.go({ service, specialists: null, startsAt: null, specialist: null });
+  // The chosen one again takes the choice back. Of the chosen Specialists those who perform it stay.
+  chooseService(serviceId: string): void {
+    const service = serviceId === this.chosenService()?.id ? null : serviceId;
+    const staying = this.chosenSpecialists().filter(
+      ({ serviceIds }) => !service || serviceIds.includes(service),
+    );
+    this.go({ service, specialists: idsOf(staying), ...NO_TIME });
   }
 
-  toggle(specialistId: string): void {
-    const ids = this.selected().map(({ id }) => id);
-    const next = ids.includes(specialistId)
-      ? ids.filter((id) => id !== specialistId)
-      : [...ids, specialistId];
-    this.go({
-      specialists: next.length === this.performers().length ? null : next.join(),
-      startsAt: null,
-      specialist: null,
-    });
+  // A chosen one again takes the choice back.
+  chooseSpecialist(specialistId: string): void {
+    const chosen = this.chosenSpecialists();
+    const others = chosen.filter(({ id }) => id !== specialistId);
+    const next = others.length < chosen.length ? others : [...chosen, { id: specialistId }];
+    this.go({ specialists: idsOf(next), ...NO_TIME });
   }
 
-  chooseTime(startsAt: string, specialist: string | null = null): void {
-    this.go({ startsAt, specialist });
+  reset(): void {
+    this.go({ service: null, specialists: null, ...NO_TIME });
+  }
+
+  chooseTime(
+    startsAt: string,
+    specialist: string | null = null,
+    timeService: string | null = null,
+  ): void {
+    this.go({ startsAt, specialist, timeService });
   }
 
   async book(): Promise<void> {
@@ -146,11 +287,38 @@ export class MonthAhead {
     }
   }
 
+  // For the Service itself, because a time can be there for a shorter one only.
+  private isFree(serviceId: string, startsAt: string): boolean {
+    const specialistId = this.specialist()?.id;
+    const answers = this.days.hasValue() ? this.days.value() : [];
+    const day = answers
+      .find((answer) => answer.serviceId === serviceId)
+      ?.days.find(({ date }) => date === dateOf(startsAt));
+    return !!day?.times.some(
+      (time) =>
+        time.startsAt === startsAt && (!specialistId || time.specialistIds.includes(specialistId)),
+    );
+  }
+
   private go(choice: Choice, replaceUrl = true): void {
     void this.router.navigate([], {
-      queryParams: { service: this.service()?.id, ...choice },
+      queryParams: choice,
       queryParamsHandling: 'merge',
       replaceUrl,
     });
   }
+}
+
+const idsOf = (items: readonly { readonly id: string }[]) =>
+  items.length ? items.map(({ id }) => id).join() : null;
+
+// The times of several Services as one list: who can be booked at each, for any of them.
+function together(times: readonly FreeTime[]): FreeTime[] {
+  const ids = new Map<string, Set<string>>();
+  for (const { startsAt, specialistIds } of times) {
+    ids.set(startsAt, new Set([...(ids.get(startsAt) ?? []), ...specialistIds]));
+  }
+  return [...ids]
+    .map(([startsAt, specialistIds]) => ({ startsAt, specialistIds: [...specialistIds] }))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
 }

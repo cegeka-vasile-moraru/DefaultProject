@@ -18,6 +18,8 @@ app-home2 .calendar_default_main {
   --dp-calendar-header-bg-color: var(--mat-sys-surface-container);
   --dp-calendar-header-color: var(--mat-sys-on-surface);
   --dp-calendar-now-indicator-color: var(--mat-sys-error);
+  --dp-calendar-event-padding: 0;
+  --dp-calendar-event-padding-left: 8px;
   --dp-calendar-font-family: inherit;
 }
 

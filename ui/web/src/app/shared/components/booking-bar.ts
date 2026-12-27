@@ -19,15 +19,18 @@ import { SessionService } from '../../core/session';
       <p>{{ when() }}</p>
       <p>{{ service().durationMinutes }} min, {{ money(service()) }}</p>
     </div>
-    @if (session.signedIn()) {
-      <button matButton="filled" [disabled]="sending()" (click)="book.emit()">
-        {{ isRequest() ? 'Send request' : 'Book' }}
-      </button>
-    } @else {
-      <a matButton="filled" [href]="session.signInUrl()">
-        Sign in to {{ isRequest() ? 'send the request' : 'book' }}
-      </a>
-    }
+    <div class="flex flex-wrap items-center gap-3">
+      <ng-content />
+      @if (session.signedIn()) {
+        <button matButton="filled" [disabled]="sending()" (click)="book.emit()">
+          {{ isRequest() ? 'Send request' : 'Book' }}
+        </button>
+      } @else {
+        <a matButton="filled" [href]="session.signInUrl()">
+          Sign in to {{ isRequest() ? 'send the request' : 'book' }}
+        </a>
+      }
+    </div>
   `,
 })
 export class BookingBar {

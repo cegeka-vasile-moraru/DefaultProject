@@ -1,9 +1,9 @@
 import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
 import { DayPilot, DayPilotModule } from '@daypilot/daypilot-lite-angular';
-import { colorsOf } from '../calendar/calendar-colors';
+import { Colors, colorsOf } from '../calendar/calendar-colors';
 import { CalendarPage } from '../calendar/calendar-page';
-import { SLOT_MINUTES, hoursOf, localTime, slotEnd, summaryOf } from '../calendar/free-day';
-import { MonthAhead } from '../calendar/month-ahead';
+import { HOUR_HEIGHT, hoursOf, summaryOf } from '../calendar/free-day';
+import { CalendarBlock, MonthAhead } from '../calendar/month-ahead';
 import { MonthSwitch, shownMonth } from '../calendar/month-switch';
 
 // The column of the times at which nobody can be chosen.
@@ -99,57 +99,57 @@ export default class Home2 {
   );
 
   protected readonly dayConfig = computed<DayPilot.CalendarConfig | null>(() => {
-    const day = this.month.day();
-    if (!day?.times.length) {
+    const [day, blocks] = [this.month.day(), this.month.blocks()];
+    if (!day || !blocks.length) {
       return null;
     }
     const { from, to } = hoursOf(day);
     const columns = this.month
       .selected()
-      .filter(({ id }) => day.times.some((time) => time.specialistIds.includes(id)));
+      .filter(({ id }) => blocks.some(({ specialistId }) => specialistId === id));
     return {
       ...READ_ONLY,
       viewType: 'Resources',
-      columns: columns.length ? columns : [{ id: ANYONE, name: 'Free times' }],
+      columns: columns.length
+        ? columns.map(({ id, name }) => ({ id, name: '', toolTip: name }))
+        : [{ id: ANYONE, name: '' }],
+      headerHeight: 12,
+      onBeforeHeaderRender: ({ header }) => {
+        const column = columns.find(({ id }) => id === header.id);
+        header.backColor = column?.colors.color ?? header.backColor;
+      },
       startDate: day.date,
       timeFormat: 'Clock24Hours',
-      cellDuration: SLOT_MINUTES,
+      cellDuration: 60,
+      cellHeight: HOUR_HEIGHT,
+      useEventBoxes: 'Never',
       businessBeginsHour: from,
       businessEndsHour: to,
       heightSpec: 'BusinessHoursNoScroll',
       durationBarVisible: false,
       timeRangeSelectedHandling: 'Disabled',
       onEventClick: ({ e }) => {
-        const { startsAt, specialistId } = e.data.tags as {
-          startsAt: string;
-          specialistId: string;
-        };
-        this.month.chooseTime(startsAt, specialistId === ANYONE ? null : specialistId);
+        const { starts, specialistId } = e.data.tags as CalendarBlock;
+        if (starts.length) {
+          this.month.chooseTime(starts[0], specialistId);
+        }
       },
     };
   });
-  protected readonly times = computed<DayPilot.EventData[]>(() => {
-    const day = this.month.day();
-    const [chosen, specialist] = [this.month.time(), this.month.specialist()];
-    return (day?.times ?? []).flatMap(({ startsAt, specialistIds }) =>
-      (specialistIds.length ? specialistIds : [ANYONE]).map((specialistId) => ({
-        id: `${startsAt} ${specialistId}`,
-        text: startsAt.slice(11, 16),
-        start: localTime(startsAt),
-        end: slotEnd(startsAt),
-        resource: specialistId,
-        tags: { startsAt, specialistId },
-        ...dayPilotColors(
-          colorsOf(
-            day!,
-            startsAt === chosen?.startsAt && (specialist?.id ?? specialistId) === specialistId,
-          ),
-        ),
-      })),
-    );
-  });
+  protected readonly times = computed<DayPilot.EventData[]>(() =>
+    this.month.blocks().map((block) => ({
+      id: block.id,
+      text: block.text,
+      toolTip: block.toolTip,
+      start: block.start,
+      end: block.end,
+      resource: block.specialistId ?? ANYONE,
+      tags: block,
+      ...dayPilotColors(block.colors),
+    })),
+  );
 }
 
-function dayPilotColors({ color, contrastColor }: ReturnType<typeof colorsOf>) {
+function dayPilotColors({ color, contrastColor }: Colors) {
   return { backColor: color, borderColor: 'var(--mat-sys-surface)', fontColor: contrastColor };
 }

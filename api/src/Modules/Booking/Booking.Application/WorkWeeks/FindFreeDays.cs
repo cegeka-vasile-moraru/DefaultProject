@@ -13,11 +13,15 @@ namespace Csiusa.Booking.Application.WorkWeeks;
 // free times.
 public sealed record FindFreeDays([property: Audit] Guid OrganizationId, Guid ServiceId);
 
-public sealed record FreeDay(DateOnly Date, bool IsConfirmed, IReadOnlyList<FreeTime> Times);
+public sealed record FreeDay(DateOnly Date, bool IsConfirmed, IReadOnlyList<FreeTime> Times, IReadOnlyList<BookedTime> Booked);
 
 // StartsAt is in local time. SpecialistIds are those the Customer has to choose from: none where a Booking is made without
 // choosing one (ADR-0012).
 public sealed record FreeTime(DateTimeOffset StartsAt, IReadOnlyList<Guid> SpecialistIds);
+
+// When an active Specialist is taken, by any Service, in local time. Anyone can see it, so it never says who booked or
+// what. Only where the Customer chooses the Specialist: whom a request holds is not shown (ADR-0012).
+public sealed record BookedTime(DateTimeOffset StartsAt, DateTimeOffset EndsAt, Guid SpecialistId);
 
 public static class FindFreeDaysHandler
 {
@@ -32,9 +36,10 @@ public static class FindFreeDaysHandler
         }
 
         var showsSpecialists = await organizations.FindAsync(query.OrganizationId, cancellationToken) is { Profile.ShowsSpecialists: true };
-        var performers = (await specialists.ListAsync(query.OrganizationId, cancellationToken))
-            .Where(specialist => specialist.IsActive && specialist.CanPerform(query.ServiceId))
+        var active = (await specialists.ListAsync(query.OrganizationId, cancellationToken))
+            .Where(specialist => specialist.IsActive)
             .ToList();
+        var performers = active.Where(specialist => specialist.CanPerform(query.ServiceId)).ToList();
 
         var now = new DateTimeOffset(clock.UtcNow);
         var today = localTime.Zone.DateOf(now);
@@ -44,10 +49,11 @@ public static class FindFreeDaysHandler
         {
             var week = await weeks.ReadAsync(query.OrganizationId, IsoWeek.Of(monday), cancellationToken);
             var times = FreeTimes(week, service.Value).ToLookup(time => DateOnly.FromDateTime(time.StartsAt.DateTime));
+            var booked = BookedTimes(week).ToLookup(time => DateOnly.FromDateTime(time.StartsAt.DateTime));
             days.AddRange(Enumerable.Range(0, 7)
                 .Select(monday.AddDays)
                 .Where(date => date >= today && date <= last)
-                .Select(date => new FreeDay(date, week.WorkWeek.IsConfirmed, [.. times[date]])));
+                .Select(date => new FreeDay(date, week.WorkWeek.IsConfirmed, [.. times[date]], [.. booked[date]])));
         }
 
         return days;
@@ -60,5 +66,12 @@ public static class FindFreeDaysHandler
             orderby free.Key
             select new FreeTime(TimeZoneInfo.ConvertTime(free.Key, localTime.Zone),
                 week.WorkWeek.IsConfirmed && showsSpecialists ? [.. free] : []);
+
+        IEnumerable<BookedTime> BookedTimes(LoadedWeek week) =>
+            from booking in week.WorkWeek.IsConfirmed && showsSpecialists ? week.Bookings : []
+            join specialist in active on booking.OccupiedSpecialistId equals specialist.Id
+            orderby booking.StartsAt
+            select new BookedTime(TimeZoneInfo.ConvertTime(booking.StartsAt, localTime.Zone),
+                TimeZoneInfo.ConvertTime(booking.EndsAt, localTime.Zone), specialist.Id);
     }
 }
